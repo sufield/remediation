@@ -14,14 +14,19 @@ func TestEveryControlHasText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	db := snapshot(t)
+	if _, err := db.Exec(catalogSQL); err != nil {
+		t.Fatal(err)
+	}
 	for _, p := range paths {
 		controls := []string{p.Control}
 		if p.Also != nil {
 			controls = append(controls, p.Also.Control)
 		}
 		for _, c := range controls {
-			if could[c] == "" {
-				t.Errorf("%s has no text", c)
+			var ok bool // and fits in a policy name, as rules.sql puts it in one
+			if err := db.QueryRow(`SELECT could <> '' AND control NOT GLOB '*[^a-zA-Z0-9_+=,.@-]*' FROM control_text WHERE control = ?`, c).Scan(&ok); err != nil || !ok {
+				t.Errorf("%s has no text, or cannot be in a policy name: %v", c, err)
 			}
 		}
 	}
