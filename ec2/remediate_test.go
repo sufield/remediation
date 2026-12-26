@@ -186,6 +186,7 @@ func TestFix(t *testing.T) {
 		{"an ID the shell would act on", with(plain, func(i *inst) { i.id = `i-$(false)'"; *` }), "W1 W3 W5", nil, nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			// the same ID in another region must stay as it is
 			other := with(plain, func(i *inst) { i.id, i.region = c.instance.id, "eu-west-1" })
 			db := snapshot(t, c.instance, other)
