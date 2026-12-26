@@ -111,6 +111,12 @@ func TestCases(t *testing.T) {
 				t.Errorf("want the other user, not the principal, in Affects: %q", f.Affects)
 			}
 		}},
+		{"named, and a wildcard that doesn't match", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["iam:CreateAccessKey","s3:*"],"Resource":"*"}]}`), func(t *testing.T, f Fix) {
+			if len(f.Commands) != 1 || !hasCommand(f, "create-policy-version") || !hasCommand(f, `"Action":["s3:*"]`) {
+				t.Errorf("want the name removed in a new version: %q", f.Commands)
+			}
+		}},
+		{"named, and a wildcard that matches", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["iam:CreateAccessKey","IAM:Create*"],"Resource":"*"}]}`), denies},
 		{"quote and condition", setPolicy(quoted), func(t *testing.T, f Fix) {
 			if !strings.Contains(f.Commands[0], `O'\''Brien`) {
 				t.Errorf("single quote not escaped: %s", f.Commands[0])

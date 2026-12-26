@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -49,7 +50,8 @@ func Remediate(ctx context.Context, db *sql.DB, grants []tiam.ControlGrant) (Fix
 			return Fix{}, fmt.Errorf("grants are for more than one finding: %s %s and %s %s", fix.Principal, fix.Control, g.AssetID, g.Control)
 		}
 	}
-	if _, err := tiam.CheckSchema(ctx, db); err != nil {
+	meta, err := tiam.CheckSchema(ctx, db)
+	if err != nil {
 		return Fix{}, err
 	}
 	paths, err := tiam.Paths()
@@ -60,7 +62,7 @@ func Remediate(ctx context.Context, db *sql.DB, grants []tiam.ControlGrant) (Fix
 	if len(actions) == 0 {
 		return Fix{}, noFix("the grants open no path of %s", fix.Control)
 	}
-	r := &remedy{ctx: ctx, db: db, fix: &fix, docs: map[string]*doc{}, deny: map[string][]string{}}
+	r := &remedy{ctx: ctx, db: db, fix: &fix, captured: meta.CapturedAt, docs: map[string]*doc{}, deny: map[string][]string{}}
 	if slices.ContainsFunc(actions, func(a string) bool { return strings.EqualFold(a, "iam:PassRole") }) {
 		r.warn(fmt.Sprintf("If %s really needs to pass a role, limit the Resource of its iam:PassRole to that role instead of blocking iam:PassRole.", fix.Principal))
 	}
@@ -79,12 +81,12 @@ func Remediate(ctx context.Context, db *sql.DB, grants []tiam.ControlGrant) (Fix
 	if err := r.render(); err != nil {
 		return Fix{}, err
 	}
-	fix.Summary = fmt.Sprintf("Closes the %s path from %s by blocking %s.", fix.Control, fix.Principal, strings.Join(actions, " and "))
+	fix.Summary = r.summary()
 	slices.Reverse(fix.Undo)
 	slices.Sort(fix.Affects)
 	fix.Affects = slices.DeleteFunc(slices.Compact(fix.Affects), func(a string) bool { return a == fix.Principal })
 	if len(fix.Affects) > 0 {
-		fix.Warnings = append(fix.Warnings, fmt.Sprintf("This also changes access for the %d others in Affects: check that each still has what it needs.", len(fix.Affects)))
+		fix.Warnings = append(fix.Warnings, fmt.Sprintf("This also changes access for %s in Affects: check that each still has what it needs.", others(len(fix.Affects))))
 	}
 	return fix, nil
 }
@@ -125,11 +127,13 @@ func grantAction(g tiam.Grant) (string, bool) {
 
 // remedy collects what to change, then renders it as commands.
 type remedy struct {
-	ctx  context.Context
-	db   *sql.DB
-	fix  *Fix
-	kind string // the principal's kind: user or role
-	name string
+	ctx      context.Context
+	db       *sql.DB
+	fix      *Fix
+	captured string // the snapshot's capture time
+	changes  []change
+	kind     string // the principal's kind: user or role
+	name     string
 	// the principal's attached policy ARNs, groups and inline policy names
 	attached, groups, inline []string
 	docs                     map[string]*doc     // policy source -> its document and edits
@@ -137,6 +141,11 @@ type remedy struct {
 	deny                     map[string][]string // action -> resources to deny it on
 	denied                   []string            // actions in deny, first seen first
 }
+
+// change is one change in plain words, for the summary. sole is how to say
+// it when it is the only change: it then removes the only policy that
+// allows the action.
+type change struct{ text, sole string }
 
 // doc is one policy document: its statements as raw JSON, and which
 // statements lose which actions.
@@ -213,13 +222,14 @@ func (r *remedy) block(action string, g tiam.Grant) error {
 		return err
 	}
 	acts := stringList(d.stmts[i]["Action"])
-	names := slices.ContainsFunc(acts, func(a string) bool { return strings.EqualFold(a, action) })
-	wild := slices.ContainsFunc(acts, func(a string) bool { return strings.ContainsAny(a, "*?") })
-	if !names || wild {
-		r.addDeny(action, "*") // a wildcard still grants it if only the name is removed
-		return nil
+	switch {
+	case slices.ContainsFunc(acts, func(a string) bool { return wildcard(a, action) }):
+		r.addDeny(action, "*") // the wildcard would still grant it if only the name were removed
+	case slices.ContainsFunc(acts, func(a string) bool { return strings.EqualFold(a, action) }):
+		d.remove[i] = append(d.remove[i], action)
+	default:
+		return noFix("statement %s of %s does not grant %s", g.Statement, g.Policy, action)
 	}
-	d.remove[i] = append(d.remove[i], action)
 	return nil
 }
 
@@ -290,7 +300,7 @@ func (d *doc) statement(id, action, source string) (int, error) {
 		json.Unmarshal(s["Effect"], &effect)
 		acts := stringList(s["Action"])
 		if strings.EqualFold(effect, "Allow") && (s["NotAction"] != nil || slices.ContainsFunc(acts, func(a string) bool {
-			return strings.EqualFold(a, action) || strings.ContainsAny(a, "*?")
+			return strings.EqualFold(a, action) || wildcard(a, action)
 		})) {
 			could = append(could, i)
 		}
@@ -356,6 +366,15 @@ func (r *remedy) renderDeny() error {
 	if err != nil {
 		return err
 	}
+	var what []string
+	for _, a := range r.denied {
+		if res := r.deny[a]; slices.Contains(res, "*") {
+			what = append(what, a)
+		} else {
+			what = append(what, a+" on "+strings.Join(mapList(res, kindAndName), ", "))
+		}
+	}
+	r.changes = append(r.changes, change{text: "adds an inline policy that denies it " + strings.Join(what, " and ")})
 	who := fmt.Sprintf("--%s-name %s --policy-name %s", r.kind, quote(r.name), quote(name))
 	r.add(fmt.Sprintf("aws iam put-%s-policy %s --policy-document %s", r.kind, who, quote(doc)),
 		fmt.Sprintf("aws iam delete-%s-policy %s", r.kind, who))
@@ -377,9 +396,16 @@ func (r *remedy) renderInline(owner, name string, d *doc, left []map[string]json
 	}
 	who := fmt.Sprintf("--%s-name %s --policy-name %s", kind, quote(ownerName), quote(name))
 	undo := fmt.Sprintf("aws iam put-%s-policy %s --policy-document %s", kind, who, quote(orig))
+	of := ""
+	if kind == "group" {
+		of = " of group " + ownerName
+	}
+	r.stale(fmt.Sprintf("inline policy %s of %s %s", name, kind, ownerName), fmt.Sprintf("aws iam get-%s-policy %s", kind, who), "See the current document")
 	if len(left) == 0 {
+		r.changes = append(r.changes, change{"deletes inline policy " + name + of, "deletes inline policy " + name + of + ", the only policy that allows it"})
 		r.add(fmt.Sprintf("aws iam delete-%s-policy %s", kind, who), undo)
 	} else {
+		r.changes = append(r.changes, change{text: fmt.Sprintf("removes %s from inline policy %s%s", strings.Join(d.actions(), " and "), name, of)})
 		doc, err := d.marshal(left)
 		if err != nil {
 			return err
@@ -425,20 +451,32 @@ func (r *remedy) renderManaged(arn string, d *doc, left []map[string]json.RawMes
 	if err != nil {
 		return err
 	}
+	r.stale(fmt.Sprintf("version %s of policy %s", vs[def].id, arn), "aws iam get-policy --policy-arn "+quote(arn), "Check the current default version")
+	r.changes = append(r.changes, change{text: fmt.Sprintf("removes %s from policy %s, as a new default version", strings.Join(d.actions(), " and "), shortName(arn))})
 	r.add(fmt.Sprintf("aws iam create-policy-version --policy-arn %s --policy-document %s --set-as-default", quote(arn), quote(doc)),
 		fmt.Sprintf("aws iam set-default-policy-version --policy-arn %s --version-id %s", quote(arn), quote(vs[def].id)))
-	// everyone the policy is attached to, and the members of its groups
-	return query(r.ctx, r.db, `
+	holders, err := r.holders(arn, nil)
+	r.fix.Affects = append(r.fix.Affects, holders...)
+	return err
+}
+
+// holders lists everyone a managed policy is attached to, and the members of
+// its groups, leaving out the groups in skip.
+func (r *remedy) holders(arn string, skip []string) ([]string, error) {
+	var out []string
+	err := query(r.ctx, r.db, `
 SELECT arn FROM iam_user, json_each(attached_policy_arns) a WHERE a.value = ?1
 UNION SELECT arn FROM iam_role, json_each(attached_policy_arns) a WHERE a.value = ?1
-UNION SELECT arn FROM iam_group, json_each(attached_policy_arns) a WHERE a.value = ?1
+UNION SELECT arn FROM iam_group, json_each(attached_policy_arns) a WHERE a.value = ?1 AND arn NOT IN (SELECT value FROM json_each(?2))
 UNION SELECT u.arn FROM iam_user u, json_each(u."groups") g, iam_group gr, json_each(gr.attached_policy_arns) a
- WHERE json_extract(g.value, '$.Arn') = gr.arn AND a.value = ?1`, func(rows *sql.Rows) error {
+ WHERE json_extract(g.value, '$.Arn') = gr.arn AND a.value = ?1 AND gr.arn NOT IN (SELECT value FROM json_each(?2))
+ORDER BY 1`, func(rows *sql.Rows) error {
 		var a string
 		err := rows.Scan(&a)
-		r.fix.Affects = append(r.fix.Affects, a)
+		out = append(out, a)
 		return err
-	}, arn)
+	}, arn, jsonList(skip))
+	return out, err
 }
 
 // detach removes a managed policy from the principal and from each of its
@@ -447,7 +485,9 @@ func (r *remedy) detach(arn string) error {
 	if slices.Contains(r.attached, arn) {
 		who := fmt.Sprintf("--%s-name %s --policy-arn %s", r.kind, quote(r.name), quote(arn))
 		r.add("aws iam detach-"+r.kind+"-policy "+who, "aws iam attach-"+r.kind+"-policy "+who)
+		r.changes = append(r.changes, change{"detaches " + shortName(arn), "detaches " + shortName(arn) + ", the only policy that allows it"})
 	}
+	var detached []string
 	found := slices.Contains(r.attached, arn)
 	for _, g := range r.groups {
 		var name string
@@ -458,8 +498,11 @@ func (r *remedy) detach(arn string) error {
 			return err
 		}
 		found = true
+		detached = append(detached, g)
 		who := fmt.Sprintf("--group-name %s --policy-arn %s", quote(name), quote(arn))
 		r.add("aws iam detach-group-policy "+who, "aws iam attach-group-policy "+who)
+		text := "detaches " + shortName(arn) + " from group " + name
+		r.changes = append(r.changes, change{text, text + ", the only policy that allows it"})
 		if err := r.affectGroup(g); err != nil {
 			return err
 		}
@@ -467,7 +510,11 @@ func (r *remedy) detach(arn string) error {
 	if !found {
 		return noFix("policy %s is not attached to %s or its groups", arn, r.fix.Principal)
 	}
-	return nil
+	keep, err := r.holders(arn, detached)
+	if keep = slices.DeleteFunc(keep, func(a string) bool { return a == r.fix.Principal }); err == nil && len(keep) > 0 {
+		r.warn(fmt.Sprintf("Policy %s stays attached to %s: they keep this access and may have their own finding.", shortName(arn), strings.Join(mapList(keep, kindAndName), ", ")))
+	}
+	return err
 }
 
 // affectGroup adds a group and all its members to Affects.
@@ -620,3 +667,115 @@ func query(ctx context.Context, db *sql.DB, q string, row func(*sql.Rows) error,
 	}
 	return rows.Err()
 }
+
+// summary says in plain words what the principal could do and what the fix
+// changes.
+func (r *remedy) summary() string {
+	who := strings.ToUpper(r.kind[:1]) + r.kind[1:] + " " + r.name
+	what := r.changes[0].sole
+	if len(r.changes) > 1 || what == "" {
+		what = strings.Join(mapList(r.changes, func(c change) string { return c.text }), ", and ")
+	}
+	return fmt.Sprintf("%s could %s. This %s.", who, cmp.Or(could[r.fix.Control], "gain more access"), what)
+}
+
+// stale warns that the fix was made from what the snapshot captured.
+func (r *remedy) stale(what, show, verb string) {
+	r.warn(fmt.Sprintf("This fix was made from %s, as captured at %s. %s with `%s`: if it has changed since then, take a new snapshot instead of running this fix.", what, r.captured, verb, show))
+}
+
+// actions lists the actions removed from the document, first seen first.
+func (d *doc) actions() []string {
+	var out []string
+	for _, i := range slices.Sorted(maps.Keys(d.remove)) {
+		for _, a := range d.remove[i] {
+			if !slices.ContainsFunc(out, func(o string) bool { return strings.EqualFold(o, a) }) {
+				out = append(out, a)
+			}
+		}
+	}
+	return out
+}
+
+// wildcard reports whether pattern has a * or ? and matches action, as IAM
+// matches actions: without regard to case.
+func wildcard(pattern, action string) bool {
+	if !strings.ContainsAny(pattern, "*?") {
+		return false
+	}
+	ok, err := path.Match(strings.ToLower(pattern), strings.ToLower(action))
+	return ok || err != nil // a pattern path.Match cannot read counts as matching: deny, never guess
+}
+
+func others(n int) string {
+	if n == 1 {
+		return "1 other"
+	}
+	return strconv.Itoa(n) + " others"
+}
+
+// shortName is the last part of an ARN: a user, role, group or policy name.
+func shortName(arn string) string { return arn[strings.LastIndex(arn, "/")+1:] }
+
+// kindAndName is "role name" for a role ARN.
+func kindAndName(arn string) string {
+	kind, _ := kindOf(arn)
+	return kind + " " + shortName(arn)
+}
+
+func mapList[T any](in []T, f func(T) string) []string {
+	out := make([]string, len(in))
+	for i, v := range in {
+		out[i] = f(v)
+	}
+	return out
+}
+
+func jsonList(s []string) string {
+	b, _ := json.Marshal(append([]string{}, s...))
+	return string(b)
+}
+
+// could says, for each control in transform's catalog, what the principal
+// could do. Every control has text: a test checks.
+var could = map[string]string{
+	ctl + "CREATEACCESSKEY.001":               "create an access key for another user and act as them",
+	ctl + "CREATELOGINPROFILE.001":            "set a console password for another user and sign in as them",
+	ctl + "UPDATELOGINPROFILE.001":            "reset another user's console password and sign in as them",
+	ctl + "CREATEPOLICYVERSION.001":           "rewrite its own policy, or switch it back to a version that allowed more, and so give itself more access",
+	ctl + "ATTACHUSERPOLICY.001":              "attach any policy, such as an administrator policy, to itself",
+	ctl + "ATTACHUSERPOLICY.NOCONDITION.001":  "attach any policy to itself, with no condition limiting which one",
+	ctl + "ATTACHUSERPOLICY.ACCESSKEY.001":    "attach a policy to another user and create an access key to act as them",
+	ctl + "ATTACHGROUPPOLICY.001":             "attach any policy to a group it is in, and so get that policy's access",
+	ctl + "ATTACHGROUPPOLICY.NOCONDITION.001": "attach any policy to a group it is in, with no condition limiting which one",
+	ctl + "ATTACHROLEPOLICY.001":              "attach any policy to a role, and so give that role more access",
+	ctl + "ATTACHROLEPOLICY.NOCONDITION.001":  "attach any policy to a role, with no condition limiting which one",
+	ctl + "PUTUSERPOLICY.001":                 "write an inline policy on itself that allows anything",
+	ctl + "PUTUSERPOLICY.NOCONDITION.001":     "write an inline policy on itself, with no condition limiting it",
+	ctl + "PUTUSERPOLICY.ACCESSKEY.001":       "write an inline policy on another user and create an access key to act as them",
+	ctl + "PUTGROUPPOLICY.001":                "write an inline policy on a group it is in, and so get that policy's access",
+	ctl + "PUTGROUPPOLICY.NOCONDITION.001":    "write an inline policy on a group it is in, with no condition limiting it",
+	ctl + "PUTROLEPOLICY.001":                 "write an inline policy on a role that allows anything",
+	ctl + "PUTROLEPOLICY.NOCONDITION.001":     "write an inline policy on a role, with no condition limiting it",
+	ctl + "ADDUSERTOGROUP.001":                "add itself to a group with more access",
+	ctl + "UPDATETRUST.001":                   "change who may assume a role, and then assume it",
+	ctl + "ASSUMEROLE.001":                    "assume another role and use that role's access",
+	ctl + "PASSROLE.RUNINSTANCES.001":         "start an EC2 instance that runs as a stronger role",
+	ctl + "PASSROLE.CREATEFUNCTION.001":       "create a Lambda function that runs as a stronger role, and run it",
+	ctl + "PASSROLE.CREATEDEVENDPOINT.001":    "create a Glue development endpoint that runs as a stronger role",
+	ctl + "PASSROLE.CREATESTACK.001":          "create a CloudFormation stack that runs as a stronger role",
+	ctl + "PASSROLE.CREATEPIPELINE.001":       "create a Data Pipeline that runs as a stronger role",
+	ctl + "STARTBUILD.001":                    "create and start a CodeBuild project that runs as a stronger role",
+	ctl + "PASSROLE.CREATENOTEBOOK.001":       "create a SageMaker notebook that runs as a stronger role",
+	ctl + "PASSROLE.CREATEPROCESSINGJOB.001":  "create a SageMaker processing job that runs as a stronger role",
+	ctl + "PASSROLE.CREATETRAININGJOB.001":    "create a SageMaker training job that runs as a stronger role",
+	ctl + "EDITLAMBDA.001":                    "replace the code of an existing Lambda function and run as its role",
+	ctl + "UPDATEDEVENDPOINT.001":             "add its SSH key to an existing Glue development endpoint and run as its role",
+	ctl + "CONFUSED.CFN.UPDATE.001":           "change an existing CloudFormation stack, which runs as the stack's role",
+	ctl + "SENDSSHPUBLICKEY.001":              "push its SSH key to an existing EC2 instance and log in to it",
+	ctl + "SAGEMAKER.PRESIGNEDURL.001":        "open an existing SageMaker notebook and act as its role",
+	ctl + "PASSROLE.SENDCOMMAND.001":          "run commands on existing EC2 instances through Systems Manager",
+	ctl + "STARTSESSION.001":                  "open a shell on existing EC2 instances through Systems Manager",
+}
+
+const ctl = "CTL.IAM.ESCALATE."

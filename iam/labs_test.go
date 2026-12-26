@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -78,7 +79,7 @@ func open(t *testing.T, src string) *sql.DB {
 func findings(t *testing.T, db *sql.DB) (map[string]bool, []tiam.ControlGrant) {
 	t.Helper()
 	ctx := context.Background()
-	snap, err := tiam.Transform(ctx, db, tiam.Options{})
+	snap, err := tiam.Transform(ctx, db, tiam.Options{CollectedBy: account + "user/emulator"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,6 +129,7 @@ func fixed(t *testing.T, db *sql.DB, principal, control string) Fix {
 	if len(fix.Commands) == 0 || len(fix.Undo) == 0 || fix.Summary == "" {
 		t.Fatalf("incomplete fix: %+v", fix)
 	}
+	checkWording(t, fix)
 	run(t, db, fix.Commands)
 	after, _ := findings(t, db)
 	if after[key] {
@@ -158,6 +160,39 @@ func dump(t *testing.T, path string, fix Fix) {
 	if err := json.NewEncoder(f).Encode(fix); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// checkWording holds for every fix: a plain summary, "1 other" not
+// "1 others", and a stale-snapshot warning for each replaced document.
+func checkWording(t *testing.T, fix Fix) {
+	t.Helper()
+	if strings.Contains(fix.Summary, "arn:") || strings.Contains(fix.Summary, "CTL.") {
+		t.Errorf("summary names an ARN or control: %s", fix.Summary)
+	}
+	for _, w := range append([]string{fix.Summary}, fix.Warnings...) {
+		if strings.Contains(w, " 1 others") {
+			t.Errorf("wrong plural: %s", w)
+		}
+	}
+	for _, c := range fix.Commands {
+		replaces := strings.Contains(c, "create-policy-version") ||
+			(strings.Contains(c, "-policy --") && strings.HasPrefix(strings.Fields(c)[2], "put-") && !strings.Contains(c, "--policy-name remediation-"))
+		if replaces && !slices.ContainsFunc(fix.Warnings, func(w string) bool { return strings.Contains(w, "take a new snapshot") }) {
+			t.Errorf("no stale-snapshot warning for %s", c)
+		}
+	}
+}
+
+// labFix fixes one lab by name.
+func labFix(t *testing.T, name string) Fix {
+	t.Helper()
+	for _, l := range labs {
+		if l.name == name {
+			return fixed(t, open(t, filepath.Join("testdata", l.name+".db")), account+l.principal, "CTL.IAM.ESCALATE."+l.control)
+		}
+	}
+	t.Fatalf("no lab %s", name)
+	return Fix{}
 }
 
 func TestLabs(t *testing.T) {
