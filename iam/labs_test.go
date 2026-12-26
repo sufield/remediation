@@ -106,7 +106,8 @@ func findings(t *testing.T, db *sql.DB) (map[string]bool, []tiam.ControlGrant) {
 }
 
 // fixed asserts the finding is present, remediates it, applies the commands
-// and asserts it is gone with no new finding. It returns the fix and db.
+// and asserts it is gone with no new finding; then applies Undo and asserts
+// the finding is back.
 func fixed(t *testing.T, db *sql.DB, principal, control string) Fix {
 	t.Helper()
 	key := principal + " " + control
@@ -136,6 +137,10 @@ func fixed(t *testing.T, db *sql.DB, principal, control string) Fix {
 		if !before[k] {
 			t.Errorf("new finding %s after:\n%s", k, strings.Join(fix.Commands, "\n"))
 		}
+	}
+	run(t, db, fix.Undo)
+	if again, _ := findings(t, db); !again[key] {
+		t.Errorf("%s not back after Undo:\n%s", key, strings.Join(fix.Undo, "\n"))
 	}
 	if path := os.Getenv("REMEDIATION_DUMP"); path != "" {
 		dump(t, path, fix)

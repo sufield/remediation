@@ -128,7 +128,10 @@ func apply(db *sql.DB, line string) error {
 	case "delete-policy-version":
 		return one(db.Exec(`DELETE FROM iam_policy_version WHERE policy_arn = ? AND version_id = ? AND is_default = 0`, arn, flags["--version-id"]))
 	case "set-default-policy-version":
-		if err := one(db.Exec(`UPDATE iam_policy_version SET is_default = (version_id = ?) WHERE policy_arn = ?`, flags["--version-id"], arn)); err != nil {
+		if err := one(db.Exec(`UPDATE iam_policy_version SET is_default = 1 WHERE policy_arn = ? AND version_id = ?`, arn, flags["--version-id"])); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`UPDATE iam_policy_version SET is_default = 0 WHERE policy_arn = ? AND version_id <> ?`, arn, flags["--version-id"]); err != nil {
 			return err
 		}
 		return one(db.Exec(`UPDATE iam_policy SET policy = (SELECT document FROM iam_policy_version WHERE policy_arn = ? AND version_id = ?) WHERE arn = ?`, arn, flags["--version-id"], arn))
