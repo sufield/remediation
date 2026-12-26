@@ -68,61 +68,64 @@ func hasCommand(fix Fix, part string) bool {
 	return slices.ContainsFunc(fix.Commands, func(c string) bool { return strings.Contains(c, part) })
 }
 
+// cases are the hand-written snapshots; the golden test reads them too.
+var cases = []struct {
+	name  string
+	edits []stmt
+	check func(*testing.T, Fix)
+}{
+	{"iam:*", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"iam:*","Resource":"*"}]}`), denies},
+	{"NotAction", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","NotAction":"s3:*","Resource":"*"}]}`), denies},
+	{"AWS-managed", slices.Concat(
+		q(`INSERT INTO iam_policy VALUES ('arn:aws:iam::aws:policy/KeyMaker', 'KeyMaker', ?)`, keyOnly),
+		q(`UPDATE iam_user SET attached_policy_arns = '["arn:aws:iam::aws:policy/KeyMaker"]' WHERE arn = ?`, user)), denies},
+	{"two policies", q(`UPDATE iam_user SET inline_policies = ? WHERE arn = ?`, inlineJSON("keys", keysAnd), user), func(t *testing.T, f Fix) {
+		if len(f.Commands) != 2 || !hasCommand(f, "detach-user-policy") || !hasCommand(f, "put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name keys") {
+			t.Errorf("want a detach and an inline edit: %q", f.Commands)
+		}
+	}},
+	{"inline user policy", q(`UPDATE iam_user SET inline_policies = ?, attached_policy_arns = '[]' WHERE arn = ?`, inlineJSON("keys", keyOnly), user), func(t *testing.T, f Fix) {
+		if len(f.Commands) != 1 || !hasCommand(f, "delete-user-policy --user-name privesc4-CreateAccessKey-user --policy-name keys") || !strings.Contains(f.Undo[0], "put-user-policy") {
+			t.Errorf("want delete-user-policy, undone by put-user-policy: %q %q", f.Commands, f.Undo)
+		}
+	}},
+	{"group managed policy", slices.Concat(setPolicy(keysAnd), addGroup(nil, `["`+labPol+`"]`)), func(t *testing.T, f Fix) {
+		if !hasCommand(f, "create-policy-version") || !slices.Contains(f.Affects, group) || !slices.Contains(f.Affects, other) {
+			t.Errorf("want a new version, with the group and its other member in Affects: %q %q", f.Commands, f.Affects)
+		}
+	}},
+	{"group inline policy", addGroup(inlineJSON("keys", keyOnly), nil), func(t *testing.T, f Fix) {
+		if !hasCommand(f, "delete-group-policy --group-name keys --policy-name keys") || !slices.Contains(f.Affects, other) {
+			t.Errorf("want delete-group-policy, with the other member in Affects: %q %q", f.Commands, f.Affects)
+		}
+	}},
+	{"5 versions", slices.Concat(setPolicy(keysAnd), q(`INSERT INTO iam_policy_version VALUES (?1, 'v2', 0, ?2), (?1, 'v3', 0, ?2), (?1, 'v4', 0, ?2), (?1, 'v5', 0, ?2)`,
+		labPol, `{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"iam:ListUsers","Resource":"*"}]}`)), func(t *testing.T, f Fix) {
+		if len(f.Commands) != 2 || !strings.Contains(f.Commands[0], "delete-policy-version --policy-arn "+labPol+" --version-id v2") ||
+			!slices.ContainsFunc(f.Warnings, func(w string) bool { return strings.Contains(w, "cannot be undone") }) {
+			t.Errorf("want v2 deleted first, with a warning: %q %q", f.Commands, f.Warnings)
+		}
+	}},
+	{"shared policy", slices.Concat(setPolicy(keysAnd), q(`UPDATE iam_user SET attached_policy_arns = ? WHERE arn = ?`, `["`+labPol+`"]`, other)), func(t *testing.T, f Fix) {
+		if !slices.Contains(f.Affects, other) || slices.Contains(f.Affects, user) {
+			t.Errorf("want the other user, not the principal, in Affects: %q", f.Affects)
+		}
+	}},
+	{"named, and a wildcard that doesn't match", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["iam:CreateAccessKey","s3:*"],"Resource":"*"}]}`), func(t *testing.T, f Fix) {
+		if len(f.Commands) != 1 || !hasCommand(f, "create-policy-version") || !hasCommand(f, `"Action":["s3:*"]`) {
+			t.Errorf("want the name removed in a new version: %q", f.Commands)
+		}
+	}},
+	{"named, and a wildcard that matches", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["iam:CreateAccessKey","IAM:Create*"],"Resource":"*"}]}`), denies},
+	{"quote and condition", setPolicy(quoted), func(t *testing.T, f Fix) {
+		if !strings.Contains(f.Commands[0], `O'\''Brien`) {
+			t.Errorf("single quote not escaped: %s", f.Commands[0])
+		}
+	}},
+}
+
 func TestCases(t *testing.T) {
-	for _, c := range []struct {
-		name  string
-		edits []stmt
-		check func(*testing.T, Fix)
-	}{
-		{"iam:*", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"iam:*","Resource":"*"}]}`), denies},
-		{"NotAction", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","NotAction":"s3:*","Resource":"*"}]}`), denies},
-		{"AWS-managed", slices.Concat(
-			q(`INSERT INTO iam_policy VALUES ('arn:aws:iam::aws:policy/KeyMaker', 'KeyMaker', ?)`, keyOnly),
-			q(`UPDATE iam_user SET attached_policy_arns = '["arn:aws:iam::aws:policy/KeyMaker"]' WHERE arn = ?`, user)), denies},
-		{"two policies", q(`UPDATE iam_user SET inline_policies = ? WHERE arn = ?`, inlineJSON("keys", keysAnd), user), func(t *testing.T, f Fix) {
-			if len(f.Commands) != 2 || !hasCommand(f, "detach-user-policy") || !hasCommand(f, "put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name keys") {
-				t.Errorf("want a detach and an inline edit: %q", f.Commands)
-			}
-		}},
-		{"inline user policy", q(`UPDATE iam_user SET inline_policies = ?, attached_policy_arns = '[]' WHERE arn = ?`, inlineJSON("keys", keyOnly), user), func(t *testing.T, f Fix) {
-			if len(f.Commands) != 1 || !hasCommand(f, "delete-user-policy --user-name privesc4-CreateAccessKey-user --policy-name keys") || !strings.Contains(f.Undo[0], "put-user-policy") {
-				t.Errorf("want delete-user-policy, undone by put-user-policy: %q %q", f.Commands, f.Undo)
-			}
-		}},
-		{"group managed policy", slices.Concat(setPolicy(keysAnd), addGroup(nil, `["`+labPol+`"]`)), func(t *testing.T, f Fix) {
-			if !hasCommand(f, "create-policy-version") || !slices.Contains(f.Affects, group) || !slices.Contains(f.Affects, other) {
-				t.Errorf("want a new version, with the group and its other member in Affects: %q %q", f.Commands, f.Affects)
-			}
-		}},
-		{"group inline policy", addGroup(inlineJSON("keys", keyOnly), nil), func(t *testing.T, f Fix) {
-			if !hasCommand(f, "delete-group-policy --group-name keys --policy-name keys") || !slices.Contains(f.Affects, other) {
-				t.Errorf("want delete-group-policy, with the other member in Affects: %q %q", f.Commands, f.Affects)
-			}
-		}},
-		{"5 versions", slices.Concat(setPolicy(keysAnd), q(`INSERT INTO iam_policy_version VALUES (?1, 'v2', 0, ?2), (?1, 'v3', 0, ?2), (?1, 'v4', 0, ?2), (?1, 'v5', 0, ?2)`,
-			labPol, `{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"iam:ListUsers","Resource":"*"}]}`)), func(t *testing.T, f Fix) {
-			if len(f.Commands) != 2 || !strings.Contains(f.Commands[0], "delete-policy-version --policy-arn "+labPol+" --version-id v2") ||
-				!slices.ContainsFunc(f.Warnings, func(w string) bool { return strings.Contains(w, "cannot be undone") }) {
-				t.Errorf("want v2 deleted first, with a warning: %q %q", f.Commands, f.Warnings)
-			}
-		}},
-		{"shared policy", slices.Concat(setPolicy(keysAnd), q(`UPDATE iam_user SET attached_policy_arns = ? WHERE arn = ?`, `["`+labPol+`"]`, other)), func(t *testing.T, f Fix) {
-			if !slices.Contains(f.Affects, other) || slices.Contains(f.Affects, user) {
-				t.Errorf("want the other user, not the principal, in Affects: %q", f.Affects)
-			}
-		}},
-		{"named, and a wildcard that doesn't match", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["iam:CreateAccessKey","s3:*"],"Resource":"*"}]}`), func(t *testing.T, f Fix) {
-			if len(f.Commands) != 1 || !hasCommand(f, "create-policy-version") || !hasCommand(f, `"Action":["s3:*"]`) {
-				t.Errorf("want the name removed in a new version: %q", f.Commands)
-			}
-		}},
-		{"named, and a wildcard that matches", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["iam:CreateAccessKey","IAM:Create*"],"Resource":"*"}]}`), denies},
-		{"quote and condition", setPolicy(quoted), func(t *testing.T, f Fix) {
-			if !strings.Contains(f.Commands[0], `O'\''Brien`) {
-				t.Errorf("single quote not escaped: %s", f.Commands[0])
-			}
-		}},
-	} {
+	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			c.check(t, fixed(t, snapshot(t, c.edits), user, control))
 		})
@@ -178,16 +181,20 @@ func remediate(t *testing.T, db *sql.DB) Fix {
 	return fix
 }
 
+// Sid A twice: in sidOnce one statement grants the action, in sidTwice both do.
+const (
+	sidOnce = `{"Version":"2012-10-17","Statement":[{"Sid":"A","Effect":"Allow","Action":["iam:CreateAccessKey","iam:ListUsers"],"Resource":"*"},
+{"Sid":"A","Effect":"Allow","Action":"iam:GetUser","Resource":"*"}]}`
+	sidTwice = `{"Version":"2012-10-17","Statement":[{"Sid":"A","Effect":"Allow","Action":["iam:CreateAccessKey","iam:ListUsers"],"Resource":"*"},
+{"Sid":"A","Effect":"Allow","Action":["iam:CreateAccessKey","iam:GetUser"],"Resource":"*"}]}`
+)
+
 // A repeated Sid: settled when only one statement could grant the action,
 // ErrNoFix when two could.
 func TestRepeatedSid(t *testing.T) {
-	one := `{"Version":"2012-10-17","Statement":[{"Sid":"A","Effect":"Allow","Action":["iam:CreateAccessKey","iam:ListUsers"],"Resource":"*"},
-{"Sid":"A","Effect":"Allow","Action":"iam:GetUser","Resource":"*"}]}`
-	fixed(t, snapshot(t, setPolicy(one)), user, control)
+	fixed(t, snapshot(t, setPolicy(sidOnce)), user, control)
 
-	two := `{"Version":"2012-10-17","Statement":[{"Sid":"A","Effect":"Allow","Action":["iam:CreateAccessKey","iam:ListUsers"],"Resource":"*"},
-{"Sid":"A","Effect":"Allow","Action":["iam:CreateAccessKey","iam:GetUser"],"Resource":"*"}]}`
-	db := snapshot(t, setPolicy(two))
+	db := snapshot(t, setPolicy(sidTwice))
 	_, grants := findings(t, db)
 	var mine []tiam.ControlGrant
 	for _, g := range grants {
