@@ -116,8 +116,9 @@ Summary:  Instance i-0a1 in us-east-1 has a metadata service: a local address wh
 Commands: aws ec2 modify-instance-metadata-options --region us-east-1 --instance-id i-0a1 --http-tokens required
 Undo:     aws ec2 modify-instance-metadata-options --region us-east-1 --instance-id i-0a1 --http-tokens optional
 Affects:  (none)
-Warnings: Software on this instance that still uses IMDSv1 will stop getting credentials.
-          See its use of IMDSv1 in the 14 days before the snapshot with
+Warnings: Software on this instance that still uses IMDSv1 will stop getting answers
+          from the metadata service: its region, instance ID and other settings, and any
+          role credentials. See its use of IMDSv1 in the 14 days before the snapshot with
           `aws cloudwatch get-metric-statistics ...`: if any total (Sum) is above 0,
           update that software first. An empty answer is not proof: the instance may
           have been stopped.
