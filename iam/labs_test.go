@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -143,17 +143,15 @@ func fixed(t *testing.T, db *sql.DB, principal, control string) Fix {
 	return fix
 }
 
-// dump appends the fix's commands, for checking with the AWS CLI.
+// dump appends the fix as one JSON line, for checking with the AWS CLI.
 func dump(t *testing.T, path string, fix Fix) {
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	for _, c := range append(slices.Clone(fix.Commands), fix.Undo...) {
-		if _, err := f.WriteString(c + "\n"); err != nil {
-			t.Fatal(err)
-		}
+	if err := json.NewEncoder(f).Encode(fix); err != nil {
+		t.Fatal(err)
 	}
 }
 
