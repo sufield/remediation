@@ -87,10 +87,59 @@ Warnings: If ...-user really needs to pass a role, limit the Resource of its iam
 - It doesn't prove the fix worked. Take a new snapshot after running the
   commands and check that the finding is gone.
 - It doesn't call AWS, run commands or write files.
-- It covers IAM only.
+- It covers IAM and, below, two EC2 controls.
 
 Undo can't bring back a policy version the fix deleted to make room: a managed
 policy keeps at most 5. The fix warns you when it does this.
+
+## EC2
+
+`ec2` does the same for one EC2 finding: an instance ARN and a control. It reads
+the snapshot of `transform/ec2`.
+
+```go
+fix, err := ec2.Remediate(ctx, db, instanceARN, "CTL.EC2.IMDSV2.001") // errors.Is(err, ec2.ErrNoFix): the message says why
+```
+
+It has a fix for one control, `CTL.EC2.IMDSV2.001`: the instance still gives out
+its role's keys without a token (IMDSv1). For a public instance with a role:
+
+```
+Summary:  Instance i-0a1 in us-east-1 has a metadata service: a local address where
+          software on the instance gets its settings and, if it has a role, that role's
+          keys. Today it answers requests that carry no token (IMDSv1). A flaw in
+          software on the instance could let an attacker read the keys of the role in
+          its instance profile, web, and act as that role. The instance also has a
+          public IP, so anyone on the internet may be able to reach it. This fix makes
+          it require a token (IMDSv2), which an attacker using such a flaw usually
+          can't get.
+Commands: aws ec2 modify-instance-metadata-options --region us-east-1 --instance-id i-0a1 --http-tokens required
+Undo:     aws ec2 modify-instance-metadata-options --region us-east-1 --instance-id i-0a1 --http-tokens optional
+Affects:  (none)
+Warnings: Software on this instance that still uses IMDSv1 will stop getting credentials.
+          See its use of IMDSv1 in the 14 days before the snapshot with
+          `aws cloudwatch get-metric-statistics ...`: if any total (Sum) is above 0,
+          update that software first. An empty answer is not proof: the instance may
+          have been stopped.
+          If an Auto Scaling group or launch template created this instance, change it
+          there too, or the next instance will have the same problem. The account's
+          default for new instances is also a separate setting.
+          This doesn't cancel keys that were already stolen. If you suspect that, review
+          how the role was used.
+          This fix was made from the snapshot captured at 2026-12-26T00:00:00Z. Check the
+          current setting with `aws ec2 describe-instances ...`: if it has changed since
+          then, take a new snapshot instead of running this fix.
+```
+
+What it doesn't do:
+
+- It has no command for a public IP (`CTL.EC2.PUBLIC.001`). Some instances need
+  one, so a person has to decide. That finding stays until the address is removed.
+- It never turns the metadata service on or off, and never changes the hop limit.
+  It warns when the hop limit may stop containers from getting credentials.
+- It doesn't change launch templates, Auto Scaling groups or the account's
+  default for new instances.
+- It doesn't cover security groups, EBS, user data or IPv6.
 
 ## Licence
 
