@@ -12,6 +12,14 @@ principal and a Stave control. It returns a `Fix`: a plain summary, the
 commands to run in order, the undo commands, the other users, roles and groups
 the change touches, and the warnings.
 
+```
+go get github.com/sufield/remediation
+```
+
+It reads the same snapshot as [transform](https://github.com/sufield/transform),
+which decides which escalation paths are open. The findings come from
+[Stave](https://github.com/sufield/stave).
+
 **Read every command before you run it.** The library never calls AWS and never
 runs anything. You run the commands yourself, with your own profile and region.
 
@@ -83,3 +91,9 @@ Warnings: If ...-user really needs to pass a role, limit the Resource of its iam
 
 Undo can't bring back a policy version the fix deleted to make room: a managed
 policy keeps at most 5. The fix warns you when it does this.
+
+## Licence
+
+Apache 2.0: see [LICENSE](LICENSE). The test databases in `iam/testdata` come
+from Bishop Fox's [iam-vulnerable](https://github.com/BishopFox/iam-vulnerable)
+labs, MIT licensed: see [iam/testdata/LICENSE](iam/testdata/LICENSE).
