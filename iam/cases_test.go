@@ -136,6 +136,17 @@ func TestCases(t *testing.T) {
 	}
 }
 
+// Two paths open the same finding: rewriting the policy, and switching it back
+// to an old version that allowed more. Blocking one leaves the finding open.
+func TestBothPolicyVersionPaths(t *testing.T) {
+	db := snapshot(t, setPolicy(statements(`[{"Effect":"Allow","Action":["iam:CreatePolicyVersion","iam:SetDefaultPolicyVersion","iam:ListUsers"],"Resource":"*"}]`)),
+		q(`INSERT INTO iam_policy_version VALUES (?, 'v2', 0, ?)`, labPol, statements(`[{"Effect":"Allow","Action":"iam:*","Resource":"*"}]`)))
+	fix := fixed(t, db, user, "CTL.IAM.ESCALATE.CREATEPOLICYVERSION.001")
+	if len(fix.Commands) != 1 || !hasCommand(fix, `"Action":["iam:ListUsers"]`) {
+		t.Errorf("want one new version with neither action: %q", fix.Commands)
+	}
+}
+
 // quoted has a condition with a single quote in it, and a second statement.
 const quoted = `{"Version":"2012-10-17","Statement":[{"Sid":"Keys","Effect":"Allow","Action":["iam:CreateAccessKey","iam:ListUsers"],"Resource":"*",
 "Condition":{"StringLike":{"aws:PrincipalTag/team":"O'Brien*"}}},{"Effect":"Allow","Action":"iam:GetUser","Resource":"*"}]}`
