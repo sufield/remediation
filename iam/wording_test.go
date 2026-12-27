@@ -76,7 +76,7 @@ func TestRoleText(t *testing.T) {
 			checkWording(t, fix)
 			t.Logf("%s | %s | %s", c, fix.Problem, fix.Why)
 			for _, text := range []string{fix.Problem, fix.Why, fix.Details} {
-				for _, bad := range []string{"This user", "another user", "its own group", "its group", "group it is in", "join"} {
+				for _, bad := range []string{"This user", "another user", "its own group", "its group", "group it is in", "join", "and so get"} {
 					if strings.Contains(text, bad) {
 						t.Errorf("%s says %q of a role: %s", c, bad, text)
 					}
