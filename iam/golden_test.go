@@ -14,22 +14,23 @@ import (
 	tiam "github.com/sufield/transform/iam"
 )
 
-// golden is every Fix, or ErrNoFix message, the Go-only version gave. To
-// record it again, delete the file and run the test: it never overwrites one.
+// golden is every Fix, or reason there is none. To record it again, delete the
+// file and run the test: it never overwrites one.
 const golden = "testdata/golden.json"
 
 // answer is what Remediate returned: a Fix, or why there is none.
 type answer struct {
-	Fix   *Fix   `json:",omitempty"`
-	NoFix string `json:",omitempty"`
-	Error string `json:",omitempty"`
+	Fix   *Fix        `json:",omitempty"`
+	NoFix *NoFixError `json:",omitempty"`
+	Error string      `json:",omitempty"`
 }
 
 func ask(db *sql.DB, grants []tiam.ControlGrant) answer {
 	fix, err := Remediate(context.Background(), db, grants)
+	var noFix *NoFixError
 	switch {
-	case errors.Is(err, ErrNoFix):
-		return answer{NoFix: err.Error()}
+	case errors.As(err, &noFix):
+		return answer{NoFix: noFix}
 	case err != nil:
 		return answer{Error: err.Error()}
 	}
@@ -148,6 +149,13 @@ func TestGolden(t *testing.T) {
 	e.SetEscapeHTML(false)
 	e.SetIndent("", " ")
 	got := answers(t)
+	for name, a := range got { // the short fields keep to their limits in every answer
+		if a.Fix != nil {
+			checkWording(t, *a.Fix)
+		} else if a.NoFix != nil {
+			short(t, name, a.NoFix.Text, 60)
+		}
+	}
 	if err := e.Encode(got); err != nil {
 		t.Fatal(err)
 	}

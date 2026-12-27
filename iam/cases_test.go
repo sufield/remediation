@@ -68,6 +68,13 @@ func hasCommand(fix Fix, part string) bool {
 	return slices.ContainsFunc(fix.Commands, func(c string) bool { return strings.Contains(c, part) })
 }
 
+// hasStep: some step of Before has text, and command in its command.
+func hasStep(fix Fix, text, command string) bool {
+	return slices.ContainsFunc(fix.Before, func(s Step) bool {
+		return strings.Contains(s.Text, text) && strings.Contains(s.Command, command)
+	})
+}
+
 // cases are the hand-written snapshots; the golden test reads them too.
 var cases = []struct {
 	name  string
@@ -102,8 +109,8 @@ var cases = []struct {
 	{"5 versions", slices.Concat(setPolicy(keysAnd), q(`INSERT INTO iam_policy_version VALUES (?1, 'v2', 0, ?2), (?1, 'v3', 0, ?2), (?1, 'v4', 0, ?2), (?1, 'v5', 0, ?2)`,
 		labPol, `{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"iam:ListUsers","Resource":"*"}]}`)), func(t *testing.T, f Fix) {
 		if len(f.Commands) != 2 || !strings.Contains(f.Commands[0], "delete-policy-version --policy-arn "+labPol+" --version-id v2") ||
-			!slices.ContainsFunc(f.Warnings, func(w string) bool { return strings.Contains(w, "cannot be undone") }) {
-			t.Errorf("want v2 deleted first, with a warning: %q %q", f.Commands, f.Warnings)
+			!strings.Contains(f.Details, "cannot be undone") || !hasStep(f, "needs version v2", "PolicyVersionList") {
+			t.Errorf("want v2 deleted first, with a check: %q %q", f.Commands, f.Before)
 		}
 	}},
 	{"shared policy", slices.Concat(setPolicy(keysAnd), q(`UPDATE iam_user SET attached_policy_arns = ? WHERE arn = ?`, `["`+labPol+`"]`, other)), func(t *testing.T, f Fix) {

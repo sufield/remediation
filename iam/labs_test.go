@@ -8,9 +8,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/sufield/stave/pkg/stave"
 	tiam "github.com/sufield/transform/iam"
@@ -126,7 +126,7 @@ func fixed(t *testing.T, db *sql.DB, principal, control string) Fix {
 	if err != nil {
 		t.Fatalf("Remediate: %v", err)
 	}
-	if len(fix.Commands) == 0 || len(fix.Undo) == 0 || fix.Summary == "" {
+	if len(fix.Commands) == 0 || len(fix.Undo) == 0 || fix.Details == "" {
 		t.Fatalf("incomplete fix: %+v", fix)
 	}
 	checkWording(t, fix)
@@ -162,23 +162,48 @@ func dump(t *testing.T, path string, fix Fix) {
 	}
 }
 
-// checkWording holds for every fix: a plain summary, "1 other" not
-// "1 others", and a stale-snapshot warning for each replaced document.
+// short checks one short field: not empty, within its limit (0 for none), no
+// ARN, control ID or policy JSON.
+func short(t *testing.T, field, text string, limit int) {
+	t.Helper()
+	if n := utf8.RuneCountInString(text); n == 0 || limit > 0 && n > limit {
+		t.Errorf("%s has %d characters, want 1 to %d: %q", field, n, limit, text)
+	}
+	if strings.Contains(text, "arn:") || strings.Contains(text, "CTL.") || strings.Contains(text, `{"`) || strings.Contains(text, "%") {
+		t.Errorf("%s has an ARN, a control ID, JSON or a stray %%: %q", field, text)
+	}
+}
+
+// checkWording holds for every fix: short fields, a summary with no ARN,
+// "1 other" not "1 others", and a stale-snapshot check for each replaced document.
 func checkWording(t *testing.T, fix Fix) {
 	t.Helper()
-	if strings.Contains(fix.Summary, "arn:") || strings.Contains(fix.Summary, "CTL.") {
-		t.Errorf("summary names an ARN or control: %s", fix.Summary)
-	}
-	for _, w := range append([]string{fix.Summary}, fix.Warnings...) {
-		if strings.Contains(w, " 1 others") {
-			t.Errorf("wrong plural: %s", w)
+	short(t, "Problem", fix.Problem, 60)
+	short(t, "Why", fix.Why, 120)
+	for _, s := range fix.Before {
+		short(t, "Before", s.Text, 0)
+		if !strings.Contains(s.Text, "Go if") {
+			t.Errorf("Before does not say what means go: %q", s.Text)
 		}
+		if s.Command != "" {
+			short(t, "a Before command", s.Command, 0)
+			if w, err := words(s.Command); err != nil || w[0] != "aws" {
+				t.Errorf("not one aws command: %s: %v", s.Command, err)
+			}
+		}
+	}
+	for _, n := range fix.Notes {
+		short(t, "Notes", n, 80)
+	}
+	short(t, "the summary", strings.Split(fix.Details, "\n\n")[0], 0)
+	if strings.Contains(fix.Details, " 1 others") {
+		t.Errorf("wrong plural: %s", fix.Details)
 	}
 	for _, c := range fix.Commands {
 		replaces := strings.Contains(c, "create-policy-version") ||
 			(strings.Contains(c, "-policy --") && strings.HasPrefix(strings.Fields(c)[2], "put-") && !strings.Contains(c, "--policy-name remediation-"))
-		if replaces && !slices.ContainsFunc(fix.Warnings, func(w string) bool { return strings.Contains(w, "take a new snapshot") }) {
-			t.Errorf("no stale-snapshot warning for %s", c)
+		if replaces && (!strings.Contains(fix.Details, "take a new snapshot") || !hasStep(fix, "take a new snapshot", "aws iam ")) {
+			t.Errorf("no stale-snapshot check for %s", c)
 		}
 	}
 }

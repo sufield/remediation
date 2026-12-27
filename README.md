@@ -5,12 +5,13 @@ whoever fixed the last one. This library gives you the exact AWS CLI commands
 for one finding, the commands that undo them, who else the change affects, and
 what to check first. Any engineer who can change IAM can fix the finding on
 their own. You only need to involve others when Affects lists someone, or a
-warning needs a decision.
+check in Before needs a decision.
 
 You give it the snapshot database and `transform`'s evidence for one finding: a
-principal and a Stave control. It returns a `Fix`: a plain summary, the
-commands to run in order, the undo commands, the other users, roles and groups
-the change touches, and the warnings.
+principal and a Stave control. It returns a `Fix`: the problem and why it
+matters in plain words, what to check before running, the commands to run in
+order, the undo commands, the other users, roles and groups the change touches,
+notes, and `Details` with the full explanation.
 
 ```
 go get github.com/sufield/remediation
@@ -55,7 +56,7 @@ for _, g := range grants {
 		mine = append(mine, g)
 	}
 }
-fix, err := iam.Remediate(ctx, db, mine) // errors.Is(err, iam.ErrNoFix): no safe command, the message says why
+fix, err := iam.Remediate(ctx, db, mine) // errors.Is(err, iam.ErrNoFix): no safe command, the message says what to do instead
 ```
 
 ## A real fix
@@ -63,21 +64,27 @@ fix, err := iam.Remediate(ctx, db, mine) // errors.Is(err, iam.ErrNoFix): no saf
 The privesc3 lab:
 
 ```
-Summary:  User privesc3-CreateEC2WithExistingInstanceProfile-user could start an EC2
-          instance that runs as a stronger role. This removes iam:PassRole from policy
-          privesc3-CreateEC2WithExistingInstanceProfile, as a new default version.
+Problem:  This user can start a server with a stronger role
+Why:      It can start an EC2 instance with a stronger role. Its software then gets that
+          role's access.
+Before:   1. Check whether this user needs to pass a role to an AWS service. Go if it
+          doesn't. If it does, limit which role it can pass instead of running this fix.
+          2. Check the default version of policy privesc3-CreateEC2WithExistingInstanceProfile.
+          Go if it is still v1. If not, take a new snapshot instead of running this fix.
+          aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\''privesc3-CreateEC2WithExistingInstanceProfile'\''].DefaultVersionId'
+          3. Check the other one in Affects: it may lose the same access. Go if it doesn't
+          need it. If it does, give it that access another way first.
 Commands: aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc3-CreateEC2WithExistingInstanceProfile --policy-document '{"Statement":[{"Action":["ec2:DescribeInstances","ec2:RunInstances","ec2:CreateKeyPair","ec2:AssociateIamInstanceProfile"],"Effect":"Allow","Resource":"*"}],"Version":"2012-10-17"}' --set-as-default
 Undo:     aws iam set-default-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc3-CreateEC2WithExistingInstanceProfile --version-id v1
 Affects:  arn:aws:iam::000000000000:role/privesc3-CreateEC2WithExistingInstanceProfile-role
-Warnings: If ...-user really needs to pass a role, limit the Resource of its iam:PassRole
-          to that role instead of blocking iam:PassRole.
-          This fix was made from version v1 of policy ...privesc3-CreateEC2WithExistingInstanceProfile,
-          as captured at 2026-12-26T02:27:24Z. Check the current default version with
-          `aws iam get-policy --policy-arn ...`: if it has changed since then, take a new
-          snapshot instead of running this fix.
-          This also changes access for 1 other in Affects: check that each still has
-          what it needs.
+Notes:    Made from a snapshot taken at 2026-12-26T02:27:24Z.
+          Take a new one if this user's access has changed since.
+Details:  User privesc3-CreateEC2WithExistingInstanceProfile-user could start an EC2 ...
 ```
+
+With no safe command, the error is a `*iam.NoFixError`: its message is one short
+sentence, such as "Take a new snapshot: a policy is missing from this one", and
+its `Details` field has the full reason.
 
 ## What it doesn't do
 
@@ -90,7 +97,7 @@ Warnings: If ...-user really needs to pass a role, limit the Resource of its iam
 - It covers IAM and, below, two EC2 controls.
 
 Undo can't bring back a policy version the fix deleted to make room: a managed
-policy keeps at most 5. The fix warns you when it does this.
+policy keeps at most 5. `Before` tells you when it does this.
 
 ## EC2
 

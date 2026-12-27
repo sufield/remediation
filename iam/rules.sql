@@ -239,7 +239,10 @@ FROM (SELECT n, sub, use, template,
               FROM json_each(args) w) AS words
       FROM (SELECT s.n, s.sub, 'command' AS use, t.command AS template, s.command AS args FROM saved_step s JOIN step_text t USING (step, kind)
             UNION ALL SELECT s.n, s.sub, 'undo', t.undo, s.undo FROM saved_step s JOIN step_text t USING (step, kind) WHERE s.undo IS NOT NULL
-            UNION ALL SELECT s.n, s.sub, 'show', t.show, s.show FROM saved_step s JOIN step_text t USING (step, kind) WHERE s.show IS NOT NULL));
+            UNION ALL SELECT s.n, s.sub, 'show', t.show, s.show FROM saved_step s JOIN step_text t USING (step, kind) WHERE s.show IS NOT NULL
+            UNION ALL
+            SELECT s.n, s.sub, 'check', t.command, json_array(printf(t.query, e.name, s.command ->> 1))
+            FROM saved_step s JOIN check_text t USING (step) JOIN saved_edited e ON e.n + 1 = s.n));
 
 ------------------------------------------------------ who else is affected
 
@@ -284,29 +287,34 @@ FROM message m, principal p, input i LEFT JOIN control_text c ON c.control = i.c
             FROM saved_step s JOIN step_text t USING (step, kind) WHERE s.change IS NOT NULL)) s
 WHERE m.name = 'summary';
 
--- What to check before running, in order of (n, sub).
+-- What to know, in order of (n, sub): a check to do before running, or a note.
+-- text is the full text; args fill the %s of the short one.
 CREATE TEMP VIEW warning AS
-SELECT -1 AS n, 0 AS sub, printf(m.text, i.principal) AS text
-FROM message m, input i WHERE m.name = 'pass role' AND EXISTS (SELECT 1 FROM blocked WHERE lower(action) = 'iam:passrole')
+SELECT -1 AS n, 0 AS sub, 'before' AS kind, m.name, printf(m.text, p.arn) AS text, json_array(p.kind) AS args, '' AS command
+FROM message m, principal p WHERE m.name = 'pass role' AND EXISTS (SELECT 1 FROM blocked WHERE lower(action) = 'iam:passrole')
 UNION ALL
-SELECT 0, min(r.n), printf(m.text, i.principal, (SELECT group_concat(value, ', ' ORDER BY key) FROM json_each(r.targets))) AS text
-FROM message m, input i, saved_remedy r WHERE m.name = 'assume role' AND r.remedy = 'deny on roles' GROUP BY r.targets
+SELECT 0, min(r.n), 'before', m.name, printf(m.text, p.arn, (SELECT group_concat(value, ', ' ORDER BY key) FROM json_each(r.targets))),
+       json_array(p.kind, (SELECT group_concat(replace(value, rtrim(value, replace(value, '/', '')), ''), ', ' ORDER BY key) -- after the last /: the name alone
+                           FROM json_each(r.targets))), ''
+FROM message m, principal p, saved_remedy r WHERE m.name = 'assume role' AND r.remedy = 'deny on roles' GROUP BY r.targets
 UNION ALL
-SELECT e.n + 1, 0, printf(m.text, e.policy, s.version_id)
-FROM message m, saved_edited e JOIN spare_version s ON s.policy = e.policy WHERE m.name = 'five versions'
+SELECT e.n + 1, 0, 'before', m.name, printf(m.text, e.policy, s.version_id), json_array(s.version_id, e.name), c.line
+FROM message m, saved_edited e JOIN spare_version s ON s.policy = e.policy JOIN shell c ON c.n = e.n + 1 AND c.sub = 0 AND c.use = 'check'
+WHERE m.name = 'five versions'
 UNION ALL
-SELECT e.n + 1, 1, printf(m.text, v.version_id, e.policy, i.captured_at, c.line)
+SELECT e.n + 1, 1, 'before', m.name, printf(m.text, v.version_id, e.policy, i.captured_at, c.line), json_array(e.name, v.version_id), k.line
 FROM message m, input i, saved_edited e JOIN version v ON v.policy = e.policy AND v.is_default JOIN shell c ON c.n = e.n + 1 AND c.use = 'show'
+     JOIN shell k ON k.n = c.n AND k.sub = c.sub AND k.use = 'check'
 WHERE m.name = 'stale version'
 UNION ALL
-SELECT e.n + 1, 1, printf(m.text, e.name, e.owner_kind, e.owner, i.captured_at, c.line)
+SELECT e.n + 1, 1, 'before', m.name, printf(m.text, e.name, e.owner_kind, e.owner, i.captured_at, c.line), json_array(e.name, e.owner_kind, e.owner), c.line
 FROM message m, input i, saved_edited e JOIN shell c ON c.n = e.n + 1 AND c.use = 'show'
 WHERE m.name = 'stale inline' AND e.owner IS NOT NULL
 UNION ALL
-SELECT k.n + 1, 1, printf(m.text, k.policy_name, group_concat(k.who, ', ' ORDER BY k.arn))
+SELECT k.n + 1, 1, 'note', m.name, printf(m.text, k.policy_name, group_concat(k.who, ', ' ORDER BY k.arn)), '[]', ''
 FROM message m, keeps k WHERE m.name = 'stays attached' GROUP BY k.policy
 UNION ALL
-SELECT 1e9, 0, printf(m.text, a.others)
+SELECT 1e9, 0, 'before', m.name, printf(m.text, a.others), json_array(a.others), ''
 FROM message m, (SELECT count(*) AS others FROM affected) a WHERE a.others > 0 AND m.name = iif(a.others = 1, 'affects one', 'affects many');
 
 ------------------------------------------------------- why there is no fix
@@ -352,17 +360,34 @@ FROM (
 
 ------------------------------------------------------------- the answer
 
--- The final rows, in order: one reason there is no fix ('error': the grants themselves are wrong), or the fix.
+-- The final rows, in order: one reason there is no fix ('error': the grants
+-- themselves are wrong), or the fix. command is the command of a check, if it has one.
 CREATE TEMP VIEW answer AS
-WITH reason AS MATERIALIZED (SELECT message, text FROM problem ORDER BY stage, n LIMIT 1)
-SELECT kind, text FROM (
-  SELECT 1 AS part, 0 AS n, 0 AS sub, iif(message = 'not an ARN', 'error', 'no fix') AS kind, text FROM reason
+WITH reason AS MATERIALIZED (SELECT message, text FROM problem ORDER BY stage, n LIMIT 1),
+  known AS MATERIALIZED (SELECT * FROM warning)
+SELECT kind, text, command FROM (
+  SELECT 1 AS part, 0 AS n, 0 AS sub, 'error' AS kind, text, '' AS command FROM reason WHERE message = 'not an ARN'
+  UNION ALL SELECT 1, 0, 0, 'no fix', s.text, '' FROM reason r JOIN short s ON s.name = r.message
+  UNION ALL SELECT 2, 0, 0, 'details', text, '' FROM reason
   UNION ALL
   SELECT * FROM (
-    SELECT 2, 0, 0, 'summary', text FROM summary
-    UNION ALL SELECT 3, n, sub, 'command', line FROM shell WHERE use = 'command'
-    UNION ALL SELECT 4, -n, -sub, 'undo', line FROM shell WHERE use = 'undo' -- the last step is undone first
-    UNION ALL SELECT 5, row_number() OVER (ORDER BY arn), 0, 'affects', arn FROM affected
-    UNION ALL SELECT 6, n, sub, 'warning', text FROM warning)
+    SELECT 3, 0, 0, 'problem', printf(coalesce(c.problem, (SELECT text FROM short WHERE name = 'problem, no text')), p.kind), ''
+    FROM principal p, input i LEFT JOIN control_text c ON c.control = i.control
+    UNION ALL
+    SELECT 4, 0, 0, 'why', coalesce(c.why, (SELECT text FROM short WHERE name = 'why, no text')), ''
+    FROM input i LEFT JOIN control_text c ON c.control = i.control
+    UNION ALL SELECT 5, n, sub, 'command', line, '' FROM shell WHERE use = 'command'
+    UNION ALL SELECT 6, -n, -sub, 'undo', line, '' FROM shell WHERE use = 'undo' -- the last step is undone first
+    UNION ALL SELECT 7, row_number() OVER (ORDER BY arn), 0, 'affects', arn, '' FROM affected
+    UNION ALL
+    SELECT 8, min(n), min(sub), kind, text, command -- a note that holds for two policies is given once
+    FROM (SELECT w.n, w.sub, w.kind, printf(s.text, w.args ->> 0, w.args ->> 1, w.args ->> 2) AS text, w.command
+          FROM known w JOIN short s ON s.name = w.name)
+    GROUP BY kind, text, command
+    UNION ALL
+    SELECT 9, s.rowid, 0, 'note', printf(s.text, iif(s.name = 'captured', i.captured_at, p.kind)), ''
+    FROM short s, input i, principal p WHERE s.name IN ('captured', 'changed since')
+    UNION ALL
+    SELECT 10, 0, 0, 'details', summary.text || coalesce(char(10, 10) || (SELECT group_concat(text, char(10, 10) ORDER BY n, sub) FROM known), ''), '' FROM summary)
   WHERE NOT EXISTS (SELECT 1 FROM reason))
 ORDER BY part, n, sub;
