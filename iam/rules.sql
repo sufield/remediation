@@ -367,11 +367,11 @@ SELECT kind, text, command FROM (
   UNION ALL SELECT 2, 0, 0, 'details', text, '' FROM reason
   UNION ALL
   SELECT * FROM (
-    SELECT 3, 0, 0, 'problem', printf(coalesce(c.problem, (SELECT text FROM short WHERE name = 'problem, no text')), p.kind), ''
+    SELECT 3, 0, 0, 'problem', printf(coalesce(iif(p.kind = 'role', c.role_problem, NULL), c.problem, (SELECT text FROM short WHERE name = 'problem, no text')), p.kind), ''
     FROM principal p, input i LEFT JOIN control_text c ON c.control = i.control
     UNION ALL
-    SELECT 4, 0, 0, 'why', coalesce(c.why, (SELECT text FROM short WHERE name = 'why, no text')), ''
-    FROM input i LEFT JOIN control_text c ON c.control = i.control
+    SELECT 4, 0, 0, 'why', coalesce(iif(p.kind = 'role', c.role_why, NULL), c.why, (SELECT text FROM short WHERE name = 'why, no text')), ''
+    FROM principal p, input i LEFT JOIN control_text c ON c.control = i.control
     UNION ALL SELECT 5, n, sub, 'command', line, '' FROM shell WHERE use = 'command'
     UNION ALL SELECT 6, -n, -sub, 'undo', line, '' FROM shell WHERE use = 'undo' -- the last step is undone first
     UNION ALL SELECT 7, row_number() OVER (ORDER BY arn), 0, 'affects', arn, '' FROM affected

@@ -1563,8 +1563,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This role can join a stronger group",
-   "Why": "It can add itself to a group with more access.",
+   "Problem": "This role can put a user in a stronger group",
+   "Why": "It can add a user to a group with more access. Whoever controls that user then gets it.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7179,8 +7179,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This role can join a stronger group",
-   "Why": "It can add itself to a group with more access.",
+   "Problem": "This role can put a user in a stronger group",
+   "Why": "It can add a user to a group with more access. Whoever controls that user then gets it.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -9316,8 +9316,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This role can join a stronger group",
-   "Why": "It can add itself to a group with more access.",
+   "Problem": "This role can put a user in a stronger group",
+   "Why": "It can add a user to a group with more access. Whoever controls that user then gets it.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14511,8 +14511,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This role can join a stronger group",
-   "Why": "It can add itself to a group with more access.",
+   "Problem": "This role can put a user in a stronger group",
+   "Why": "It can add a user to a group with more access. Whoever controls that user then gets it.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -27962,8 +27962,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc13-AddUserToGroup-role",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This role can join a stronger group",
-   "Why": "It can add itself to a group with more access.",
+   "Problem": "This role can put a user in a stronger group",
+   "Why": "It can add a user to a group with more access. Whoever controls that user then gets it.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc13-AddUserToGroup-role --policy-arn arn:aws:iam::000000000000:policy/privesc13-AddUserToGroup"

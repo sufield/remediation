@@ -46,6 +46,51 @@ func TestEveryControlHasText(t *testing.T) {
 	}
 }
 
+// A role can't be in a group or have user policies, so no Problem or Why for a
+// role says so. Transform gives no such finding for most of these controls, so
+// the grants are made by hand; a NotAction grant always leads to a deny.
+func TestRoleText(t *testing.T) {
+	paths, err := tiam.Paths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := snapshot(t)
+	seen := map[string]bool{}
+	for _, p := range paths {
+		controls := []string{p.Control}
+		if p.Also != nil {
+			controls = append(controls, p.Also.Control)
+		}
+		for _, c := range controls {
+			var grants []tiam.ControlGrant
+			for _, a := range p.Actions {
+				grants = append(grants, tiam.ControlGrant{AssetID: account + "role/privesc4-CreateAccessKey-role", Control: c,
+					Grant: tiam.Grant{Policy: labPol, Statement: "#0", Action: a + " (NotAction)"}})
+			}
+			fix, err := Remediate(t.Context(), db, grants)
+			if err != nil {
+				t.Fatalf("%s: %v", c, err)
+			}
+			seen[c] = true
+			checkWording(t, fix)
+			t.Logf("%s | %s | %s", c, fix.Problem, fix.Why)
+			for _, text := range []string{fix.Problem, fix.Why} {
+				for _, bad := range []string{"This user", "its own group", "its group", "group it is in", "join"} {
+					if strings.Contains(text, bad) {
+						t.Errorf("%s says %q of a role: %s", c, bad, text)
+					}
+				}
+				if strings.Contains(text, "itself") && (strings.Contains(c, "USERPOLICY") || strings.Contains(c, "GROUPPOLICY") || strings.Contains(c, "TOGROUP")) {
+					t.Errorf("%s says \"itself\" of a role: %s", c, text)
+				}
+			}
+		}
+	}
+	if len(seen) != 37 {
+		t.Errorf("%d controls, want 37", len(seen))
+	}
+}
+
 // Every reason there is no fix has a short text, or NoFixError would be lost.
 func TestEveryReasonHasShortText(t *testing.T) {
 	db := snapshot(t)
