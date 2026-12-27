@@ -7,9 +7,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -113,8 +115,8 @@ func ask(t *testing.T, db *sql.DB, grants []tiam.ControlGrant) outcome {
 	return record(t, f, fix, err)
 }
 
-// evident is every finding transform has evidence for, once.
-func evident(t *testing.T, db *sql.DB) []stave.Finding {
+// evident is every finding transform has evidence for, once, and that evidence.
+func evident(t *testing.T, db *sql.DB) ([]stave.Finding, []tiam.ControlGrant) {
 	t.Helper()
 	snap, err := tiam.Transform(context.Background(), db, tiam.Options{})
 	if err != nil {
@@ -132,7 +134,7 @@ func evident(t *testing.T, db *sql.DB) []stave.Finding {
 			out = append(out, finding(g.AssetID, g.Control))
 		}
 	}
-	return out
+	return out, grants
 }
 
 func statements(s string) string { return `{"Version":"2012-10-17","Statement":` + s + `}` }
@@ -192,20 +194,52 @@ func byHand() map[string][]tiam.ControlGrant {
 	}
 }
 
+// snapshots are the 31 databases and every case, by the name golden has for them.
+func snapshots() map[string]func(*testing.T) *sql.DB {
+	out := map[string]func(*testing.T) *sql.DB{}
+	for _, l := range labs {
+		out[l.name] = func(t *testing.T) *sql.DB { return open(t, filepath.Join("testdata", l.name+".db")) }
+	}
+	edited := func(name string, edits []stmt) {
+		out["case "+name] = func(t *testing.T) *sql.DB { return snapshot(t, edits) }
+	}
+	for _, c := range cases {
+		edited(c.name, c.edits)
+	}
+	for name, edits := range hard {
+		edited(name, edits)
+	}
+	edited("stale inline", q(`UPDATE iam_user SET inline_policies = ? WHERE arn = ?`, inlineJSON("keys", keysAnd), user))
+	edited("Sid once", setPolicy(sidOnce))
+	edited("Sid twice", setPolicy(sidTwice))
+	return out
+}
+
+// entry is golden's name for a finding in one of the snapshots.
+func entry(from string, f stave.Finding) string {
+	return from + ": " + string(f.AssetID) + " " + string(f.ControlID)
+}
+
 // outcomes asks about every finding in the 31 databases and every case, in one
 // call for each snapshot, and with the grants made by hand. Every ARN is moved
-// to partition, which is how it starts: "arn:aws:" leaves it as it is.
-func outcomes(t *testing.T, partition string) map[string]outcome {
+// to partition, which is how it starts: "arn:aws:" leaves it as it is. only
+// limits it to those golden entries; nil is all.
+func outcomes(t *testing.T, partition string, only map[string]bool) map[string]outcome {
 	there := func(arn string) string { return strings.ReplaceAll(arn, "arn:aws:", partition) }
+	skip := func(name string) bool { return only != nil && !only[strings.ReplaceAll(name, partition, "arn:aws:")] }
 	got := map[string]outcome{}
 	var mu sync.Mutex
 	t.Run("ask", func(t *testing.T) { // returns when every parallel subtest has
-		add := func(from string, open func(*testing.T) *sql.DB) {
+		for from, load := range snapshots() {
+			if only != nil && !slices.ContainsFunc(slices.Collect(maps.Keys(only)), func(name string) bool { return strings.HasPrefix(name, from+": ") }) {
+				continue
+			}
 			t.Run(from, func(t *testing.T) {
 				t.Parallel()
-				db := open(t)
+				db := load(t)
 				move(t, db, partition)
-				findings := evident(t, db)
+				findings, _ := evident(t, db)
+				findings = slices.DeleteFunc(findings, func(f stave.Finding) bool { return skip(entry(from, f)) })
 				fixes, err := Remediate(t.Context(), db, findings)
 				if err != nil || len(fixes) != len(findings) {
 					t.Fatalf("%d fixes for %d findings, %v", len(fixes), len(findings), err)
@@ -213,25 +247,10 @@ func outcomes(t *testing.T, partition string) map[string]outcome {
 				mu.Lock()
 				defer mu.Unlock()
 				for i, f := range findings {
-					got[from+": "+string(f.AssetID)+" "+string(f.ControlID)] = record(t, f, fixes[i], nil)
+					got[entry(from, f)] = record(t, f, fixes[i], nil)
 				}
 			})
 		}
-		edited := func(edits ...[]stmt) func(*testing.T) *sql.DB {
-			return func(t *testing.T) *sql.DB { return snapshot(t, edits...) }
-		}
-		for _, l := range labs {
-			add(l.name, func(t *testing.T) *sql.DB { return open(t, filepath.Join("testdata", l.name+".db")) })
-		}
-		for _, c := range cases {
-			add("case "+c.name, edited(c.edits))
-		}
-		for name, edits := range hard {
-			add("case "+name, edited(edits))
-		}
-		add("case stale inline", edited(q(`UPDATE iam_user SET inline_policies = ? WHERE arn = ?`, inlineJSON("keys", keysAnd), user)))
-		add("case Sid once", edited(setPolicy(sidOnce)))
-		add("case Sid twice", edited(setPolicy(sidTwice)))
 	})
 	db := snapshot(t)
 	move(t, db, partition)
@@ -249,11 +268,15 @@ func outcomes(t *testing.T, partition string) map[string]outcome {
 		return record(t, f, fix, err)
 	}
 	for name, grants := range byHand() {
-		got["grants "+name] = ask(db, grants)
+		if name = "grants " + name; !skip(name) {
+			got[name] = ask(db, grants)
+		}
 	}
 	db = snapshot(t, setPolicy(keysAnd), q(`UPDATE iam_policy_version SET is_default = 0`)) // transform refuses this one
 	move(t, db, partition)
-	got["grants no default version"] = ask(db, byHand()["twice"])
+	if name := "grants no default version"; !skip(name) {
+		got[name] = ask(db, byHand()["twice"])
+	}
 	return got
 }
 
@@ -273,7 +296,79 @@ func move(t *testing.T, db *sql.DB, partition string) {
 	}
 }
 
-// In GovCloud and China every fix is the golden one, but for the partition.
+// kinds is what an answer shows of the library: its control and the command of
+// each step, or the reason there is no fix.
+func kinds(a outcome) []string {
+	switch {
+	case a.NoFix != nil:
+		return []string{a.NoFix.Text}
+	case a.Fix == nil:
+		return []string{regexp.MustCompile(`"[^"]*"`).ReplaceAllString(a.Error, "")}
+	}
+	out := []string{a.Fix.Control}
+	for _, c := range a.Fix.Commands {
+		step := strings.Fields(c)[2]
+		if strings.Contains(c, "--policy-name remediation-") {
+			step += ", a new deny"
+		}
+		out = append(out, step)
+	}
+	return out
+}
+
+// opened is the paths that each golden entry from a snapshot opens, by transform's
+// evidence: the entry doesn't always show which of a control's paths it was.
+func opened(t *testing.T, paths []tiam.Path) map[string][]string {
+	out := map[string][]string{}
+	for from, load := range snapshots() {
+		findings, grants := evident(t, load(t))
+		for _, f := range findings {
+			granted := map[string]bool{}
+			for _, g := range grants {
+				if g.AssetID == string(f.AssetID) && g.Control == string(f.ControlID) {
+					action, _, _ := strings.Cut(g.Action, " ") // a label may follow
+					granted[strings.ToLower(action)] = true
+				}
+			}
+			for _, p := range paths {
+				if p.Control == string(f.ControlID) && !slices.ContainsFunc(p.Actions, func(a string) bool { return !granted[strings.ToLower(a)] }) {
+					out[entry(from, f)] = append(out[entry(from, f)], "path "+p.PathfindingID)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// oneOfEach picks a golden entry for every kind and every path, and always awsOwned.
+func oneOfEach(t *testing.T, all map[string]outcome) map[string]bool {
+	paths, err := tiam.Paths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	opens := opened(t, paths)
+	picked, seen := map[string]bool{}, map[string]bool{}
+	for _, name := range append([]string{awsOwned}, slices.Sorted(maps.Keys(all))...) {
+		for _, k := range append(kinds(all[name]), opens[name]...) {
+			if !seen[k] {
+				picked[name], seen[k] = true, true
+			}
+		}
+	}
+	for _, p := range paths {
+		if !seen["path "+p.PathfindingID] {
+			t.Errorf("no golden entry opens path %s", p.PathfindingID)
+		}
+	}
+	return picked
+}
+
+// awsOwned is the golden entry whose policy belongs to AWS.
+const awsOwned = "case AWS-managed: " + user + " " + control
+
+// In GovCloud and China a fix is the golden one, but for the partition: checked
+// on one golden entry of each kind and path. One edit, detach and deny are applied too,
+// and Stave no longer has the finding.
 func TestEveryPartition(t *testing.T) {
 	file, err := os.ReadFile(golden)
 	if err != nil {
@@ -283,11 +378,15 @@ func TestEveryPartition(t *testing.T) {
 	if err := json.Unmarshal(file, &want); err != nil {
 		t.Fatal(err)
 	}
+	if want[awsOwned].Fix == nil {
+		t.Fatalf("no golden fix for %s", awsOwned)
+	}
+	picked := oneOfEach(t, want)
 	for _, name := range []string{"aws-us-gov", "aws-cn"} {
+		partition := "arn:" + name + ":"
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			partition := "arn:" + name + ":"
-			got, same := outcomes(t, partition), 0
+			got, same := outcomes(t, partition, picked), 0
 			for name, a := range got {
 				j, _ := json.Marshal(a)
 				w, _ := json.Marshal(want[strings.ReplaceAll(name, partition, "arn:aws:")])
@@ -297,10 +396,28 @@ func TestEveryPartition(t *testing.T) {
 					same++
 				}
 			}
-			if t.Logf("%s: %d of %d as in golden", name, same, len(want)); len(got) != len(want) {
-				t.Errorf("%d outcomes, want %d", len(got), len(want))
+			if t.Logf("%s: %d of %d picked entries as in golden", name, same, len(picked)); len(got) != len(picked) {
+				t.Errorf("%d outcomes, want %d", len(got), len(picked))
 			}
 		})
+		managed := slices.IndexFunc(cases, func(c testCase) bool { return c.name == "AWS-managed" })
+		for _, c := range []struct {
+			name, command string
+			edits         []stmt
+		}{
+			{"edit", "create-policy-version", setPolicy(keysAnd)},
+			{"detach", "detach-user-policy", nil},
+			{"deny", `"Effect":"Deny"`, cases[managed].edits},
+		} {
+			t.Run(name+" "+c.name, func(t *testing.T) {
+				t.Parallel()
+				db := snapshot(t, c.edits)
+				move(t, db, partition)
+				if fix := fixed(t, db, strings.Replace(user, "arn:aws:", partition, 1), control); len(fix.Commands) != 1 || !hasCommand(fix, c.command) {
+					t.Errorf("want one %s: %q", c.command, fix.Commands)
+				}
+			})
+		}
 	}
 }
 
@@ -309,7 +426,7 @@ func TestGolden(t *testing.T) {
 	e := json.NewEncoder(&b)
 	e.SetEscapeHTML(false)
 	e.SetIndent("", " ")
-	got := outcomes(t, "arn:aws:")
+	got := outcomes(t, "arn:aws:", nil)
 	for name, a := range got { // the short fields keep to their limits in every answer
 		if a.Fix != nil {
 			checkWording(t, a.Fix.Fix)

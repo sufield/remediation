@@ -67,7 +67,7 @@ func TestEncodedPolicies(t *testing.T) {
 		q(`UPDATE iam_user SET inline_policies = ? WHERE arn = ?`, inlineJSON("wildcard", doc(`"Action":"iam:Create*"`)), other),
 		q(`UPDATE iam_role SET inline_policies = ? WHERE arn = ?`, inlineJSON("not", doc(`"NotAction":"s3:*"`)), labRole))
 	plain := snapshot(t, edits)
-	findings := evident(t, plain)
+	findings, _ := evident(t, plain)
 	want, err := Remediate(t.Context(), plain, findings)
 	if err != nil {
 		t.Fatal(err)

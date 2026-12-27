@@ -71,12 +71,14 @@ func hasStep(fix Fix, text, command string) bool {
 	})
 }
 
-// cases are the hand-written snapshots; the golden test reads them too.
-var cases = []struct {
+type testCase struct {
 	name  string
 	edits []stmt
 	check func(*testing.T, Fix)
-}{
+}
+
+// cases are the hand-written snapshots; the golden test reads them too.
+var cases = []testCase{
 	{"iam:*", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"iam:*","Resource":"*"}]}`), denies},
 	{"NotAction", setPolicy(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","NotAction":"s3:*","Resource":"*"}]}`), denies},
 	{"AWS-managed", slices.Concat(

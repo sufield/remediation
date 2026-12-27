@@ -87,7 +87,8 @@ func TestAtOnce(t *testing.T) {
 	db.SetMaxOpenConns(0)
 	db.SetMaxIdleConns(20) // keep every connection, to look at afterwards
 
-	asks := evident(t, db)[:20]
+	asks, _ := evident(t, db)
+	asks = asks[:20]
 	want := make([]Fix, len(asks))
 	for i, f := range asks {
 		want[i] = remedy(t, db, f)
