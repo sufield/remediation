@@ -5,7 +5,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -204,10 +203,7 @@ func TestFix(t *testing.T) {
 			other := with(plain, func(i *inst) { i.id, i.region = c.instance.id, "eu-west-1" })
 			db := snapshot(t, c.instance, other)
 			before := captured(t, db)
-			fix, err := Remediate(t.Context(), db, c.instance.arn(), imds)
-			if err != nil {
-				t.Fatal(err)
-			}
+			fix := remedy(t, db, c.instance, imds)
 			if captured(t, db) != before {
 				t.Error("Remediate changed the snapshot")
 			}
@@ -330,10 +326,7 @@ func show(f Fix) string {
 // The commands are exactly these. Those inside Details are for this instance
 // and region, and the metric is read over the 14 days before the snapshot.
 func TestCommands(t *testing.T) {
-	fix, err := Remediate(t.Context(), snapshot(t, exposed), exposed.arn(), imds)
-	if err != nil {
-		t.Fatal(err)
-	}
+	fix := remedy(t, snapshot(t, exposed), exposed, imds)
 	const modify = "aws ec2 modify-instance-metadata-options --region us-east-1 --instance-id i-0a1 --http-tokens "
 	if !slices.Equal(fix.Commands, []string{modify + "required"}) || !slices.Equal(fix.Undo, []string{modify + "optional"}) {
 		t.Errorf("commands %q, undo %q", fix.Commands, fix.Undo)
@@ -358,10 +351,7 @@ func TestCommands(t *testing.T) {
 		instance inst
 		want     [][]string
 	}{{exposed, want[:1]}, {missing, want}, {one, [][]string{want[0], nil}}} {
-		fix, err := Remediate(t.Context(), snapshot(t, c.instance), c.instance.arn(), imds)
-		if err != nil {
-			t.Fatal(err)
-		}
+		fix := remedy(t, snapshot(t, c.instance), c.instance, imds)
 		var got [][]string
 		for _, s := range fix.Before {
 			if s.Command == "" {
@@ -399,32 +389,25 @@ func TestNoFix(t *testing.T) {
 			if c.instance.metadata != "" {
 				rows = append(rows, c.instance)
 			}
-			fix, err := Remediate(t.Context(), snapshot(t, rows...), c.instance.arn(), c.control)
-			if !errors.Is(err, ErrNoFix) || !reflect.DeepEqual(fix, Fix{}) {
-				t.Fatalf("want ErrNoFix alone, got %+v, %v", fix, err)
+			fix := remedy(t, snapshot(t, rows...), c.instance, c.control)
+			if want := (Fix{Instance: c.instance.arn(), Control: c.control, NoFix: c.text, Details: fix.Details}); !reflect.DeepEqual(fix, want) {
+				t.Fatalf("got %+v\nwant %+v", fix, want)
 			}
-			var no *NoFixError
-			if !errors.As(err, &no) {
-				t.Fatalf("got a %T, want a *NoFixError", err)
-			}
-			t.Logf("%s\n%s", err, no.Details)
-			short(t, "the message", err.Error(), 60)
-			if err.Error() != c.text {
-				t.Errorf("got %q, want %q", err, c.text)
-			}
+			t.Logf("%s\n%s", fix.NoFix, fix.Details)
+			short(t, "NoFix", fix.NoFix, 60)
 			for _, w := range c.details {
-				if !strings.Contains(no.Details, w) {
-					t.Errorf("no %q in: %s", w, no.Details)
+				if !strings.Contains(fix.Details, w) {
+					t.Errorf("no %q in: %s", w, fix.Details)
 				}
 			}
 		})
 	}
 }
 
-// A value transform can't read is its error, not a guess and not ErrNoFix.
+// A value transform can't read is its error, not a guess and not a NoFix.
 func TestUnreadable(t *testing.T) {
 	bad := with(exposed, func(i *inst) { i.metadata = options("maybe", "enabled", 2) })
-	if _, err := Remediate(t.Context(), snapshot(t, bad), bad.arn(), imds); err == nil || errors.Is(err, ErrNoFix) || !strings.Contains(err.Error(), "E_HTTP_TOKENS_UNKNOWN") {
+	if _, err := Remediate(t.Context(), snapshot(t, bad), []stave.Finding{finding(bad.arn(), imds)}); err == nil || !strings.Contains(err.Error(), "E_HTTP_TOKENS_UNKNOWN") {
 		t.Errorf("got %v", err)
 	}
 }
@@ -460,17 +443,17 @@ func TestSnapshotUnchanged(t *testing.T) {
 			t.Fatal(err)
 		}
 		db.SetMaxOpenConns(1) // so leftover looks at the connection Remediate used
-		if _, err := Remediate(t.Context(), db, exposed.arn(), imds); err != nil {
-			t.Errorf("%s: %v", mode, err)
+		if fix := remedy(t, db, exposed, imds); fix.NoFix != "" {
+			t.Errorf("%s: %s", mode, fix.NoFix)
 		}
 		leftover(t, db)
-		if _, err := Remediate(t.Context(), db, exposed.arn(), public); !errors.Is(err, ErrNoFix) {
-			t.Errorf("%s: %v", mode, err)
+		if fix := remedy(t, db, exposed, public); fix.NoFix == "" {
+			t.Errorf("%s: want NoFix, got %+v", mode, fix)
 		}
 		leftover(t, db)
 		for i := range 40 { // cancel at 40 different moments of the call
 			ctx, cancel := context.WithTimeout(t.Context(), time.Duration(i)*100*time.Microsecond)
-			Remediate(ctx, db, exposed.arn(), imds)
+			Remediate(ctx, db, []stave.Finding{finding(exposed.arn(), imds)})
 			cancel()
 			leftover(t, db)
 		}
@@ -485,5 +468,72 @@ func TestSnapshotUnchanged(t *testing.T) {
 	}
 	if files, _ := os.ReadDir(filepath.Dir(file)); len(files) != 1 {
 		t.Error(fmt.Sprint("files left beside the snapshot: ", files))
+	}
+}
+
+func finding(asset, control string) stave.Finding {
+	return stave.Finding{AssetID: stave.AssetID(asset), ControlID: stave.ControlID(control)}
+}
+
+// remedy is Remediate for one finding.
+func remedy(t *testing.T, db *sql.DB, i inst, control string) Fix {
+	t.Helper()
+	fixes, err := Remediate(t.Context(), db, []stave.Finding{finding(i.arn(), control)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fixes[0]
+}
+
+// One call, on a read-only snapshot: fixes and NoFixes, each in its finding's
+// place, and each what the finding gets when asked alone.
+func TestRemediate(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "snapshot.db")
+	db, err := sql.Open("sqlite", file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fill(t, db, exposed, plain)
+	db.Close()
+	if db, err = sql.Open("sqlite", "file:"+file+"?mode=ro"); err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	findings := []stave.Finding{finding(exposed.arn(), public), finding(plain.arn(), imds), finding("i-gone", imds),
+		finding(exposed.arn(), imds), finding(exposed.arn(), "CTL.X"), finding(plain.arn(), imds)}
+	noFix := []string{"Decide whether this server needs a public IP", "", "Take a new snapshot: this server is not in this one",
+		"", "Fix this one by hand: there is no ready fix for it", ""}
+	fixes, err := Remediate(t.Context(), db, findings)
+	if err != nil || len(fixes) != len(findings) {
+		t.Fatalf("got %d fixes for %d findings, %v", len(fixes), len(findings), err)
+	}
+	for i, f := range findings {
+		fix := fixes[i]
+		if fix.Instance != string(f.AssetID) || fix.Control != string(f.ControlID) || fix.NoFix != noFix[i] || fix.Details == "" || (len(fix.Commands) == 0) != (noFix[i] != "") {
+			t.Errorf("%d: %s %s, want NoFix %q, got %+v", i, f.AssetID, f.ControlID, noFix[i], fix)
+		}
+		if alone, err := Remediate(t.Context(), db, findings[i:i+1]); err != nil || len(alone) != 1 || !reflect.DeepEqual(alone[0], fix) {
+			t.Errorf("%d: asked alone\n got %+v, %v\nwant %+v", i, alone, err, fix)
+		}
+	}
+	if fixes, err := Remediate(t.Context(), db, nil); err != nil || len(fixes) != 0 {
+		t.Errorf("no findings: got %+v, %v", fixes, err)
+	}
+}
+
+// An error about one finding names it. transform doesn't read
+// instance_profile_arn, so one that can't be read breaks only the fix.
+func TestErrorNamesFinding(t *testing.T) {
+	db := snapshot(t, exposed)
+	for _, q := range []string{`ALTER TABLE ec2_instance RENAME TO real`,
+		`CREATE VIEW ec2_instance AS SELECT instance_id, arn, account_id, region, state, public_ip, network_interfaces, metadata_options,
+			json('{' || instance_id) AS instance_profile_arn FROM real`} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fixes, err := Remediate(t.Context(), db, []stave.Finding{finding(exposed.arn(), public), finding(exposed.arn(), imds)})
+	if err == nil || fixes != nil || !strings.HasPrefix(err.Error(), "finding "+exposed.arn()+" "+imds+": ") {
+		t.Errorf("got %+v, %v", fixes, err)
 	}
 }

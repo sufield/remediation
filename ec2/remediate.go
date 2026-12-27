@@ -1,5 +1,5 @@
-// Package ec2 turns one EC2 finding into the AWS CLI commands that fix it. It
-// never calls AWS and never runs anything: an engineer reads the commands and
+// Package ec2 turns Stave's EC2 findings into the AWS CLI commands that fix
+// them. It never calls AWS and never runs anything: an engineer reads the commands and
 // runs them by hand.
 //
 // The decisions are SQL views in rules.sql; the text and command templates
@@ -10,10 +10,10 @@ import (
 	"context"
 	"database/sql"
 	_ "embed"
-	"errors"
 	"fmt"
 	"io"
 
+	"github.com/sufield/stave/pkg/stave"
 	tec2 "github.com/sufield/transform/ec2"
 )
 
@@ -30,11 +30,13 @@ type Step struct {
 	Command string // the command that checks it, "" if there is none
 }
 
-// Fix is the remedy for one finding. Only Instance, Control and Details hold
-// ARNs or control IDs.
+// Fix is the remedy for one finding. If NoFix is set there is no safe command,
+// and only Instance, Control and Details are filled in beside it. Only
+// Instance, Control and Details hold ARNs or control IDs.
 type Fix struct {
 	Instance string
 	Control  string
+	NoFix    string   // what to do instead, "" if there is a fix
 	Problem  string   // what is wrong, at most 60 characters
 	Why      string   // why it matters, at most 120 characters
 	Role     string   // short name of the instance profile, "" if none
@@ -46,58 +48,63 @@ type Fix struct {
 	Details  string   // the full explanation, in paragraphs
 }
 
-// ErrNoFix means there is no safe command for this case. The error is a
-// *NoFixError.
-var ErrNoFix = errors.New("no safe fix")
-
-// NoFixError says why there is no fix. It matches errors.Is(err, ErrNoFix).
-type NoFixError struct {
-	Text    string // what to do instead: one sentence, at most 60 characters
-	Details string // the full reason
-}
-
-func (e *NoFixError) Error() string { return e.Text }
-func (e *NoFixError) Unwrap() error { return ErrNoFix }
-
-// Remediate returns the fix for one finding: an instance ARN and a control.
-// A snapshot transform can't read is transform's error, not ErrNoFix.
+// Remediate returns one Fix for each finding, in the same order. Of a finding
+// it reads only AssetID and ControlID. An error means something is broken, such
+// as a snapshot transform can't read; an error about one finding names it.
 //
 // It never writes to the snapshot, which may be opened read-only (mode=ro).
 // It does need TEMP tables, so PRAGMA query_only must be off, and SQLite 3.44
 // or later.
-func Remediate(ctx context.Context, db *sql.DB, instance, control string) (Fix, error) {
+func Remediate(ctx context.Context, db *sql.DB, findings []stave.Finding) ([]Fix, error) {
+	if len(findings) == 0 {
+		return nil, nil
+	}
 	snap, err := tec2.Transform(ctx, db, tec2.Options{}) // runs CheckSchema too
 	if err != nil {
-		return Fix{}, err
+		return nil, err
 	}
 	r, err := snap.Reader()
 	if err != nil {
-		return Fix{}, err
+		return nil, err
 	}
 	observation, err := io.ReadAll(r)
 	if err != nil {
-		return Fix{}, err
+		return nil, err
 	}
 
 	conn, err := db.Conn(ctx) // TEMP tables belong to one connection
 	if err != nil {
-		return Fix{}, err
+		return nil, err
 	}
 	defer conn.Close()
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
-		return Fix{}, err
+		return nil, err
 	}
 	defer tx.Rollback() // always: this is what removes the TEMP tables and views
 	if _, err := tx.ExecContext(ctx, catalogSQL); err != nil {
-		return Fix{}, fmt.Errorf("catalog.sql: %w", err)
+		return nil, fmt.Errorf("catalog.sql: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO input VALUES (?, ?, ?, ?)`,
-		instance, control, snap.CapturedAt, string(observation)); err != nil {
-		return Fix{}, err
+		"", "", snap.CapturedAt, string(observation)); err != nil {
+		return nil, err
 	}
 	if _, err := tx.ExecContext(ctx, rulesSQL); err != nil {
-		return Fix{}, fmt.Errorf("rules.sql: %w", err)
+		return nil, fmt.Errorf("rules.sql: %w", err)
+	}
+	fixes := make([]Fix, len(findings))
+	for i, f := range findings {
+		if fixes[i], err = answer(ctx, tx, string(f.AssetID), string(f.ControlID)); err != nil {
+			return nil, fmt.Errorf("finding %s %s: %w", f.AssetID, f.ControlID, err)
+		}
+	}
+	return fixes, nil
+}
+
+// answer asks the rules, already in tx, about one finding.
+func answer(ctx context.Context, tx *sql.Tx, instance, control string) (Fix, error) {
+	if _, err := tx.ExecContext(ctx, `UPDATE input SET instance = ?, control = ?`, instance, control); err != nil {
+		return Fix{}, err
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT kind, text, command FROM answer`)
 	if err != nil {
@@ -105,7 +112,6 @@ func Remediate(ctx context.Context, db *sql.DB, instance, control string) (Fix, 
 	}
 	defer rows.Close()
 	fix := Fix{Instance: instance, Control: control}
-	var noFix *NoFixError
 	for rows.Next() {
 		var kind, text, command string
 		if err := rows.Scan(&kind, &text, &command); err != nil {
@@ -113,7 +119,7 @@ func Remediate(ctx context.Context, db *sql.DB, instance, control string) (Fix, 
 		}
 		switch kind {
 		case "no fix":
-			noFix = &NoFixError{Text: text}
+			fix.NoFix = text
 		case "problem":
 			fix.Problem = text
 		case "why":
@@ -132,12 +138,5 @@ func Remediate(ctx context.Context, db *sql.DB, instance, control string) (Fix, 
 			fix.Details = text
 		}
 	}
-	if err := rows.Err(); err != nil {
-		return Fix{}, err
-	}
-	if noFix != nil {
-		noFix.Details = fix.Details
-		return Fix{}, noFix
-	}
-	return fix, nil
+	return fix, rows.Err()
 }

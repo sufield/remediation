@@ -74,9 +74,8 @@ func open(t *testing.T, src string) *sql.DB {
 	return db
 }
 
-// findings runs transform and Stave on db: every finding as "asset control",
-// and transform's grants.
-func findings(t *testing.T, db *sql.DB) (map[string]bool, []tiam.ControlGrant) {
+// findings runs transform and Stave on db: every finding, by "asset control".
+func findings(t *testing.T, db *sql.DB) map[string]stave.Finding {
 	t.Helper()
 	ctx := context.Background()
 	snap, err := tiam.Transform(ctx, db, tiam.Options{CollectedBy: account + "user/emulator"})
@@ -95,15 +94,21 @@ func findings(t *testing.T, db *sql.DB) (map[string]bool, []tiam.ControlGrant) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := map[string]bool{}
+	out := map[string]stave.Finding{}
 	for _, f := range a.Findings {
-		out[string(f.AssetID)+" "+string(f.ControlID)] = true
+		out[string(f.AssetID)+" "+string(f.ControlID)] = f
 	}
-	grants, err := snap.Grants()
+	return out
+}
+
+// remedy is Remediate for one finding.
+func remedy(t *testing.T, db *sql.DB, f stave.Finding) Fix {
+	t.Helper()
+	fixes, err := Remediate(t.Context(), db, []stave.Finding{f})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return out, grants
+	return fixes[0]
 }
 
 // fixed asserts the finding is present, remediates it, applies the commands
@@ -112,36 +117,28 @@ func findings(t *testing.T, db *sql.DB) (map[string]bool, []tiam.ControlGrant) {
 func fixed(t *testing.T, db *sql.DB, principal, control string) Fix {
 	t.Helper()
 	key := principal + " " + control
-	before, grants := findings(t, db)
-	if !before[key] {
+	before := findings(t, db)
+	f, ok := before[key]
+	if !ok {
 		t.Fatalf("no finding %s before the fix", key)
 	}
-	var mine []tiam.ControlGrant
-	for _, g := range grants {
-		if g.AssetID == principal && g.Control == control {
-			mine = append(mine, g)
-		}
-	}
-	fix, err := Remediate(context.Background(), db, mine)
-	if err != nil {
-		t.Fatalf("Remediate: %v", err)
-	}
+	fix := remedy(t, db, f)
 	if len(fix.Commands) == 0 || len(fix.Undo) == 0 || fix.Details == "" {
 		t.Fatalf("incomplete fix: %+v", fix)
 	}
 	checkWording(t, fix)
 	run(t, db, fix.Commands)
-	after, _ := findings(t, db)
-	if after[key] {
+	after := findings(t, db)
+	if _, ok := after[key]; ok {
 		t.Errorf("%s still open after:\n%s", key, strings.Join(fix.Commands, "\n"))
 	}
 	for k := range after {
-		if !before[k] {
+		if _, ok := before[k]; !ok {
 			t.Errorf("new finding %s after:\n%s", k, strings.Join(fix.Commands, "\n"))
 		}
 	}
 	run(t, db, fix.Undo)
-	if again, _ := findings(t, db); !again[key] {
+	if _, ok := findings(t, db)[key]; !ok {
 		t.Errorf("%s not back after Undo:\n%s", key, strings.Join(fix.Undo, "\n"))
 	}
 	if path := os.Getenv("REMEDIATION_DUMP"); path != "" {
@@ -222,6 +219,7 @@ func labFix(t *testing.T, name string) Fix {
 func TestLabs(t *testing.T) {
 	for _, l := range labs {
 		t.Run(l.name, func(t *testing.T) {
+			t.Parallel()
 			db := open(t, filepath.Join("testdata", l.name+".db"))
 			fixed(t, db, account+l.principal, "CTL.IAM.ESCALATE."+l.control)
 		})

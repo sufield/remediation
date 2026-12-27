@@ -26962,12 +26962,6 @@
    "Details": "User privesc4-CreateAccessKey-user could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it.\n\nPolicy privesc4-CreateAccessKey stays attached to role privesc4-CreateAccessKey-role: they keep this access and may have their own finding."
   }
  },
- "grants two controls": {
-  "Error": "grants are for more than one finding: arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user CTL.IAM.ESCALATE.CREATEACCESSKEY.001 and arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user CTL.IAM.ESCALATE.ASSUMEROLE.001"
- },
- "grants two principals": {
-  "Error": "grants are for more than one finding: arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user CTL.IAM.ESCALATE.CREATEACCESSKEY.001 and arn:aws:iam::000000000000:user/conf-reader CTL.IAM.ESCALATE.CREATEACCESSKEY.001"
- },
  "grants unknown control": {
   "NoFix": {
    "Text": "Check the grants: they don't open the path of this finding",

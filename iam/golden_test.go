@@ -8,9 +8,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
 
+	"github.com/sufield/stave/pkg/stave"
 	tiam "github.com/sufield/transform/iam"
 )
 
@@ -18,27 +22,71 @@ import (
 // file and run the test: it never overwrites one.
 const golden = "testdata/golden.json"
 
-// answer is what Remediate returned: a Fix, or why there is none.
-type answer struct {
-	Fix   *Fix        `json:",omitempty"`
-	NoFix *NoFixError `json:",omitempty"`
-	Error string      `json:",omitempty"`
+// outcome is what Remediate returned for one finding: a Fix, or why there is none.
+type outcome struct {
+	Fix   *recorded `json:",omitempty"`
+	NoFix *reason   `json:",omitempty"`
+	Error string    `json:",omitempty"`
 }
 
-func ask(db *sql.DB, grants []tiam.ControlGrant) answer {
-	fix, err := Remediate(context.Background(), db, grants)
-	var noFix *NoFixError
-	switch {
-	case errors.As(err, &noFix):
-		return answer{NoFix: noFix}
-	case err != nil:
-		return answer{Error: err.Error()}
+// recorded is a Fix, whose own NoFix is left out when empty.
+type recorded struct {
+	Fix
+	NoFix string `json:",omitempty"`
+}
+
+type reason struct{ Text, Details string }
+
+// record checks that a NoFix has nothing else filled in, and an error names
+// its finding.
+func record(t *testing.T, f stave.Finding, fix Fix, err error) outcome {
+	t.Helper()
+	principal, control := string(f.AssetID), string(f.ControlID)
+	if err != nil {
+		text, ok := strings.CutPrefix(err.Error(), "finding "+principal+" "+control+": ")
+		if !ok {
+			t.Errorf("the error doesn't name %s %s: %v", principal, control, err)
+		}
+		return outcome{Error: text}
 	}
-	return answer{Fix: &fix}
+	if fix.Principal != principal || fix.Control != control {
+		t.Errorf("a fix for %s %s, want %s %s", fix.Principal, fix.Control, principal, control)
+	}
+	if fix.NoFix == "" {
+		return outcome{Fix: &recorded{Fix: fix}}
+	}
+	if want := (Fix{Principal: principal, Control: control, NoFix: fix.NoFix, Details: fix.Details}); !reflect.DeepEqual(fix, want) {
+		t.Errorf("NoFix with more filled in: %+v", fix)
+	}
+	return outcome{NoFix: &reason{fix.NoFix, fix.Details}}
 }
 
-// byFinding runs transform and groups its grants by principal and control.
-func byFinding(t *testing.T, db *sql.DB) map[string][]tiam.ControlGrant {
+// withGrants asks about one finding with evidence made by hand: theirs or,
+// with none, user's and control's.
+func withGrants(ctx context.Context, db *sql.DB, grants []tiam.ControlGrant) (stave.Finding, Fix, error) {
+	f := finding(user, control)
+	if len(grants) > 0 {
+		f = finding(grants[0].AssetID, grants[0].Control)
+	}
+	meta, err := tiam.CheckSchema(ctx, db)
+	if err != nil {
+		return f, Fix{}, err
+	}
+	fixes, err := remediate(ctx, db, []stave.Finding{f}, meta.CapturedAt, grants)
+	if err != nil {
+		return f, Fix{}, err
+	}
+	return f, fixes[0], nil
+}
+
+func ask(t *testing.T, db *sql.DB, grants []tiam.ControlGrant) outcome {
+	t.Helper()
+	f, fix, err := withGrants(context.Background(), db, grants)
+	return record(t, f, fix, err)
+}
+
+// evident is every finding transform has evidence for, once.
+func evident(t *testing.T, db *sql.DB) []stave.Finding {
 	t.Helper()
 	snap, err := tiam.Transform(context.Background(), db, tiam.Options{})
 	if err != nil {
@@ -48,9 +96,13 @@ func byFinding(t *testing.T, db *sql.DB) map[string][]tiam.ControlGrant {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := map[string][]tiam.ControlGrant{}
+	seen := map[string]bool{}
+	var out []stave.Finding
 	for _, g := range grants {
-		out[g.AssetID+" "+g.Control] = append(out[g.AssetID+" "+g.Control], g)
+		if key := g.AssetID + " " + g.Control; !seen[key] {
+			seen[key] = true
+			out = append(out, finding(g.AssetID, g.Control))
+		}
 	}
 	return out
 }
@@ -92,8 +144,6 @@ func byHand() map[string][]tiam.ControlGrant {
 	assume := "CTL.IAM.ESCALATE.ASSUMEROLE.001"
 	return map[string][]tiam.ControlGrant{
 		"none":                  nil,
-		"two principals":        append(one(user, control, key), one(other, control, key)...),
-		"two controls":          append(one(user, control, key), one(user, assume, key)...),
 		"twice":                 append(one(user, control, key), one(user, control, key)...),
 		"unknown control":       one(user, "CTL.X", key),
 		"action opens nothing":  one(user, control, with(func(g *tiam.Grant) { g.Action = "s3:GetObject" })),
@@ -113,33 +163,50 @@ func byHand() map[string][]tiam.ControlGrant {
 	}
 }
 
-// answers asks about every finding in the 31 databases, every case and the
-// grants made by hand.
-func answers(t *testing.T) map[string]answer {
-	got := map[string]answer{}
-	add := func(from string, db *sql.DB) {
-		for finding, grants := range byFinding(t, db) {
-			got[from+": "+finding] = ask(db, grants)
+// outcomes asks about every finding in the 31 databases and every case, in one
+// call for each snapshot, and with the grants made by hand.
+func outcomes(t *testing.T) map[string]outcome {
+	got := map[string]outcome{}
+	var mu sync.Mutex
+	t.Run("ask", func(t *testing.T) { // returns when every parallel subtest has
+		add := func(from string, open func(*testing.T) *sql.DB) {
+			t.Run(from, func(t *testing.T) {
+				t.Parallel()
+				db := open(t)
+				findings := evident(t, db)
+				fixes, err := Remediate(t.Context(), db, findings)
+				if err != nil || len(fixes) != len(findings) {
+					t.Fatalf("%d fixes for %d findings, %v", len(fixes), len(findings), err)
+				}
+				mu.Lock()
+				defer mu.Unlock()
+				for i, f := range findings {
+					got[from+": "+string(f.AssetID)+" "+string(f.ControlID)] = record(t, f, fixes[i], nil)
+				}
+			})
 		}
-	}
-	for _, l := range labs {
-		add(l.name, open(t, filepath.Join("testdata", l.name+".db")))
-	}
-	for _, c := range cases {
-		add("case "+c.name, snapshot(t, c.edits))
-	}
-	for name, edits := range hard {
-		add("case "+name, snapshot(t, edits))
-	}
-	add("case stale inline", snapshot(t, q(`UPDATE iam_user SET inline_policies = ? WHERE arn = ?`, inlineJSON("keys", keysAnd), user)))
-	add("case Sid once", snapshot(t, setPolicy(sidOnce)))
-	add("case Sid twice", snapshot(t, setPolicy(sidTwice)))
+		edited := func(edits ...[]stmt) func(*testing.T) *sql.DB {
+			return func(t *testing.T) *sql.DB { return snapshot(t, edits...) }
+		}
+		for _, l := range labs {
+			add(l.name, func(t *testing.T) *sql.DB { return open(t, filepath.Join("testdata", l.name+".db")) })
+		}
+		for _, c := range cases {
+			add("case "+c.name, edited(c.edits))
+		}
+		for name, edits := range hard {
+			add("case "+name, edited(edits))
+		}
+		add("case stale inline", edited(q(`UPDATE iam_user SET inline_policies = ? WHERE arn = ?`, inlineJSON("keys", keysAnd), user)))
+		add("case Sid once", edited(setPolicy(sidOnce)))
+		add("case Sid twice", edited(setPolicy(sidTwice)))
+	})
 	db := snapshot(t)
 	for name, grants := range byHand() {
-		got["grants "+name] = ask(db, grants)
+		got["grants "+name] = ask(t, db, grants)
 	}
 	db = snapshot(t, setPolicy(keysAnd), q(`UPDATE iam_policy_version SET is_default = 0`)) // transform refuses this one
-	got["grants no default version"] = ask(db, byHand()["twice"])
+	got["grants no default version"] = ask(t, db, byHand()["twice"])
 	return got
 }
 
@@ -148,10 +215,10 @@ func TestGolden(t *testing.T) {
 	e := json.NewEncoder(&b)
 	e.SetEscapeHTML(false)
 	e.SetIndent("", " ")
-	got := answers(t)
+	got := outcomes(t)
 	for name, a := range got { // the short fields keep to their limits in every answer
 		if a.Fix != nil {
-			checkWording(t, *a.Fix)
+			checkWording(t, a.Fix.Fix)
 		} else if a.NoFix != nil {
 			short(t, name, a.NoFix.Text, 60)
 		}
@@ -168,7 +235,7 @@ func TestGolden(t *testing.T) {
 	} else if err != nil {
 		t.Fatal(err)
 	}
-	var old map[string]answer
+	var old map[string]outcome
 	if err := json.Unmarshal(want, &old); err != nil {
 		t.Fatal(err)
 	}

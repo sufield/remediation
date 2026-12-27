@@ -1,16 +1,12 @@
 package iam
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-
-	tiam "github.com/sufield/transform/iam"
 )
 
 // The hand-written cases start from the privesc4 lab: a user whose customer
@@ -134,6 +130,7 @@ var cases = []struct {
 func TestCases(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			c.check(t, fixed(t, snapshot(t, c.edits), user, control))
 		})
 	}
@@ -156,7 +153,7 @@ func TestEditKeepsTheRest(t *testing.T) {
 	db := snapshot(t, setPolicy(quoted))
 	fixed(t, db, user, control)
 	// fixed ran Undo last; run Commands again and read the new default
-	fix := remediate(t, db)
+	fix := remedy(t, db, finding(user, control))
 	run(t, db, fix.Commands)
 	var got string
 	if err := db.QueryRow(`SELECT policy FROM iam_policy WHERE arn = ?`, labPol).Scan(&got); err != nil {
@@ -172,22 +169,6 @@ func TestEditKeepsTheRest(t *testing.T) {
 	}
 }
 
-func remediate(t *testing.T, db *sql.DB) Fix {
-	t.Helper()
-	_, grants := findings(t, db)
-	var mine []tiam.ControlGrant
-	for _, g := range grants {
-		if g.AssetID == user && g.Control == control {
-			mine = append(mine, g)
-		}
-	}
-	fix, err := Remediate(context.Background(), db, mine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return fix
-}
-
 // Sid A twice: in sidOnce one statement grants the action, in sidTwice both do.
 const (
 	sidOnce = `{"Version":"2012-10-17","Statement":[{"Sid":"A","Effect":"Allow","Action":["iam:CreateAccessKey","iam:ListUsers"],"Resource":"*"},
@@ -197,31 +178,12 @@ const (
 )
 
 // A repeated Sid: settled when only one statement could grant the action,
-// ErrNoFix when two could.
+// NoFix when two could.
 func TestRepeatedSid(t *testing.T) {
 	fixed(t, snapshot(t, setPolicy(sidOnce)), user, control)
 
-	db := snapshot(t, setPolicy(sidTwice))
-	_, grants := findings(t, db)
-	var mine []tiam.ControlGrant
-	for _, g := range grants {
-		if g.AssetID == user && g.Control == control {
-			mine = append(mine, g)
-		}
-	}
-	if _, err := Remediate(context.Background(), db, mine); !errors.Is(err, ErrNoFix) {
-		t.Errorf("two statements with Sid A grant the action: want ErrNoFix, got %v", err)
-	}
-}
-
-// No grants, or grants for two findings, are refused.
-func TestBadGrants(t *testing.T) {
-	db := snapshot(t)
-	if _, err := Remediate(context.Background(), db, nil); !errors.Is(err, ErrNoFix) {
-		t.Errorf("no grants: %v", err)
-	}
-	two := []tiam.ControlGrant{{AssetID: user, Control: control}, {AssetID: other, Control: control}}
-	if _, err := Remediate(context.Background(), db, two); err == nil {
-		t.Error("grants for two principals accepted")
+	fix := remedy(t, snapshot(t, setPolicy(sidTwice)), finding(user, control))
+	if fix.NoFix != "Fix this one by hand: which statement to change is unclear" || len(fix.Commands) != 0 {
+		t.Errorf("two statements with Sid A grant the action: want NoFix, got %+v", fix)
 	}
 }

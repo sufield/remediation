@@ -1,7 +1,7 @@
 -- The library's data: plain text and templates, no decisions. rules.sql fills
 -- in each %s, in order. These are TEMP tables: Remediate drops them again.
 
--- What Remediate was asked: one row. observation is transform's output, as JSON.
+-- What Remediate was asked: one row, updated for each finding. observation is transform's output, as JSON.
 CREATE TEMP TABLE input (instance TEXT, control TEXT, captured_at TEXT, observation TEXT);
 
 -- Each command. All take the same shell words: region, instance ID, then the

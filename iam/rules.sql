@@ -33,7 +33,7 @@ SELECT g.key AS n, g.value ->> 'policy' AS policy, g.value ->> 'statement' AS st
        g.value ->> 'action' GLOB '* (NotAction)' AS not_action,
        g.value -> 'targets' AS targets
 FROM input, json_each(input.grants) g
-WHERE g.type = 'object'; -- no grants at all is JSON null, which json_each gives one row for
+WHERE g.type = 'object'; -- no evidence is JSON null, which json_each gives one row for
 
 -- The control's paths that the grants open: every action of the path is granted.
 CREATE TEMP VIEW open_path AS
@@ -319,8 +319,10 @@ FROM message m, (SELECT count(*) AS others FROM affected) a WHERE a.others > 0 A
 CREATE TEMP VIEW problem AS
 SELECT stage, n, message, printf(m.text, a, b, c, d, e) AS text
 FROM (
-  SELECT 1 AS stage, 0 AS n, 'no grants' AS message, NULL AS a, NULL AS b, NULL AS c, NULL AS d, NULL AS e
-  WHERE NOT EXISTS (SELECT 1 FROM granted)
+  SELECT 1 AS stage, 0 AS n,
+         iif(EXISTS (SELECT 1 FROM json_each(input.paths) p WHERE input.control IN (p.value ->> 'control', p.value ->> '$.also.control')),
+             'no grants', 'unknown control') AS message, control AS a, NULL AS b, NULL AS c, NULL AS d, NULL AS e
+  FROM input WHERE NOT EXISTS (SELECT 1 FROM granted)
   UNION ALL
   SELECT 2, 0, 'no path', control, NULL, NULL, NULL, NULL FROM input WHERE NOT EXISTS (SELECT 1 FROM blocked)
   UNION ALL

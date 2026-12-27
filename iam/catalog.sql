@@ -255,6 +255,7 @@ INSERT INTO message VALUES
   ('stays attached', 'Policy %s stays attached to %s: they keep this access and may have their own finding.'),
   ('affects one', 'This also changes access for 1 other in Affects: check that each still has what it needs.'),
   ('affects many', 'This also changes access for %s others in Affects: check that each still has what it needs.'),
+  ('unknown control', 'this library has no fix for %s'),
   ('no grants', 'no grants: nothing says what opened the path'),
   ('no path', 'the grants open no path of %s'),
   ('not an ARN', '"%s" is not an IAM ARN'),
@@ -270,7 +271,7 @@ INSERT INTO message VALUES
   ('no command', 'the grants name no policy this library can change');
 
 -- The short text, for every other field. A warning or a reason has the same
--- name here as in message. 'not an ARN' has none: it is an error, not a NoFixError.
+-- name here as in message. 'not an ARN' has none: it is an error, not a NoFix.
 CREATE TEMP TABLE short (name TEXT NOT NULL, text TEXT NOT NULL);
 INSERT INTO short VALUES
   ('problem, no text', 'This %s can gain more access'),
@@ -285,6 +286,7 @@ INSERT INTO short VALUES
   ('affects many', 'Check the %s others in Affects: they may lose the same access. Go if none of them needs it. If one does, give it that access another way first.'),
   ('captured', 'Made from a snapshot taken at %s.'),
   ('changed since', 'Take a new one if this %s''s access has changed since.'),
+  ('unknown control', 'Fix this one by hand: there is no ready fix for it'),
   ('no grants', 'Pass the grants for this finding: there are none'),
   ('no path', 'Check the grants: they don''t open the path of this finding'),
   ('wrong kind', 'Fix this one by hand: it is not a user or a role'),

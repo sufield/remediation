@@ -1,5 +1,5 @@
-// Package iam turns one IAM escalation finding into the AWS CLI commands
-// that close it. It never calls AWS and never runs anything: an engineer
+// Package iam turns Stave's IAM escalation findings into the AWS CLI commands
+// that close them. It never calls AWS and never runs anything: an engineer
 // reads the commands and runs them by hand.
 //
 // The decisions are SQL views in rules.sql; the text and command templates
@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/sufield/stave/pkg/stave"
 	tiam "github.com/sufield/transform/iam"
 )
 
@@ -30,11 +31,13 @@ type Step struct {
 	Command string // the command that checks it, "" if there is none
 }
 
-// Fix is the remedy for one finding. Problem, Why, Notes and the Text of
+// Fix is the remedy for one finding. If NoFix is set there is no safe command,
+// and only Principal, Control and Details are filled in beside it. Problem, Why, Notes and the Text of
 // each Before step hold no ARNs, control IDs or policy JSON.
 type Fix struct {
 	Principal string
 	Control   string
+	NoFix     string   // what to do instead, "" if there is a fix
 	Problem   string   // what the principal could do, at most 60 characters
 	Why       string   // why it matters, at most 120 characters
 	Before    []Step   // checks to do first, in order
@@ -45,56 +48,66 @@ type Fix struct {
 	Details   string   // the full explanation, in paragraphs
 }
 
-// ErrNoFix means there is no safe command for this case. The error is a
-// *NoFixError.
-var ErrNoFix = errors.New("no safe fix")
-
-// NoFixError says why there is no fix. It matches errors.Is(err, ErrNoFix).
-type NoFixError struct {
-	Text    string // what to do instead: one sentence, at most 60 characters
-	Details string // the full reason
-}
-
-func (e *NoFixError) Error() string { return e.Text }
-func (e *NoFixError) Unwrap() error { return ErrNoFix }
-
-// Remediate returns the fix for one finding: a principal and a control.
-// grants are transform's evidence for that finding.
+// Remediate returns one Fix for each finding, in the same order. Of a finding
+// it reads only AssetID and ControlID. An error means something is broken, such
+// as a snapshot transform can't read; an error about one finding names it.
 //
 // It never writes to the snapshot, which may be opened read-only (mode=ro).
 // It does need TEMP tables, so PRAGMA query_only must be off, and SQLite 3.44
 // or later.
-func Remediate(ctx context.Context, db *sql.DB, grants []tiam.ControlGrant) (Fix, error) {
-	var fix Fix
-	for i, g := range grants {
-		if i == 0 {
-			fix.Principal, fix.Control = g.AssetID, g.Control
-		} else if g.AssetID != fix.Principal || g.Control != fix.Control {
-			return Fix{}, fmt.Errorf("grants are for more than one finding: %s %s and %s %s", fix.Principal, fix.Control, g.AssetID, g.Control)
-		}
+func Remediate(ctx context.Context, db *sql.DB, findings []stave.Finding) ([]Fix, error) {
+	if len(findings) == 0 {
+		return nil, nil
 	}
-	meta, err := tiam.CheckSchema(ctx, db)
+	snap, err := tiam.Transform(ctx, db, tiam.Options{}) // runs CheckSchema too
 	if err != nil {
-		return Fix{}, err
+		return nil, err
 	}
+	grants, err := snap.Grants()
+	if err != nil {
+		return nil, err
+	}
+	return remediate(ctx, db, findings, snap.CapturedAt, grants)
+}
+
+// remediate is Remediate with transform's evidence for every finding given.
+func remediate(ctx context.Context, db *sql.DB, findings []stave.Finding, capturedAt string, grants []tiam.ControlGrant) ([]Fix, error) {
 	paths, err := tiam.Paths()
 	if err != nil {
-		return Fix{}, err
+		return nil, err
 	}
 	pathsJSON, err := json.Marshal(paths)
 	if err != nil {
-		return Fix{}, err
+		return nil, err
 	}
-	grantsJSON, err := json.Marshal(grants)
-	if err != nil {
-		return Fix{}, err
+	type key struct{ principal, control string }
+	evidence := map[key][]tiam.ControlGrant{}
+	for _, g := range grants {
+		k := key{g.AssetID, g.Control}
+		evidence[k] = append(evidence[k], g)
 	}
 
 	conn, err := db.Conn(ctx) // TEMP tables belong to one connection
 	if err != nil {
-		return Fix{}, err
+		return nil, err
 	}
 	defer conn.Close()
+	fixes := make([]Fix, len(findings))
+	for i, f := range findings {
+		k := key{string(f.AssetID), string(f.ControlID)}
+		grantsJSON, err := json.Marshal(evidence[k])
+		if err == nil {
+			fixes[i], err = answer(ctx, conn, k.principal, k.control, capturedAt, string(grantsJSON), string(pathsJSON))
+		}
+		if err != nil {
+			return nil, fmt.Errorf("finding %s %s: %w", k.principal, k.control, err)
+		}
+	}
+	return fixes, nil
+}
+
+// answer runs the rules for one finding.
+func answer(ctx context.Context, conn *sql.Conn, principal, control, capturedAt, grants, paths string) (Fix, error) {
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
 		return Fix{}, err
@@ -103,8 +116,7 @@ func Remediate(ctx context.Context, db *sql.DB, grants []tiam.ControlGrant) (Fix
 	if _, err := tx.ExecContext(ctx, catalogSQL); err != nil {
 		return Fix{}, fmt.Errorf("catalog.sql: %w", err)
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO input VALUES (?, ?, ?, ?, ?)`,
-		fix.Principal, fix.Control, meta.CapturedAt, string(grantsJSON), string(pathsJSON)); err != nil {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO input VALUES (?, ?, ?, ?, ?)`, principal, control, capturedAt, grants, paths); err != nil {
 		return Fix{}, err
 	}
 	if _, err := tx.ExecContext(ctx, rulesSQL); err != nil {
@@ -115,7 +127,7 @@ func Remediate(ctx context.Context, db *sql.DB, grants []tiam.ControlGrant) (Fix
 		return Fix{}, err
 	}
 	defer rows.Close()
-	var noFix *NoFixError
+	fix := Fix{Principal: principal, Control: control}
 	for rows.Next() {
 		var kind, text, command string
 		if err := rows.Scan(&kind, &text, &command); err != nil {
@@ -123,7 +135,7 @@ func Remediate(ctx context.Context, db *sql.DB, grants []tiam.ControlGrant) (Fix
 		}
 		switch kind {
 		case "no fix":
-			noFix = &NoFixError{Text: text}
+			fix.NoFix = text
 		case "error":
 			return Fix{}, errors.New(text)
 		case "problem":
@@ -144,12 +156,5 @@ func Remediate(ctx context.Context, db *sql.DB, grants []tiam.ControlGrant) (Fix
 			fix.Details = text
 		}
 	}
-	if err := rows.Err(); err != nil {
-		return Fix{}, err
-	}
-	if noFix != nil {
-		noFix.Details = fix.Details
-		return Fix{}, noFix
-	}
-	return fix, nil
+	return fix, rows.Err()
 }

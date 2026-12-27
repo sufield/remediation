@@ -1,9 +1,7 @@
 package iam
 
 import (
-	"errors"
 	"fmt"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -68,9 +66,9 @@ func TestRoleText(t *testing.T) {
 				grants = append(grants, tiam.ControlGrant{AssetID: account + "role/privesc4-CreateAccessKey-role", Control: c,
 					Grant: tiam.Grant{Policy: labPol, Statement: "#0", Action: a + " (NotAction)"}})
 			}
-			fix, err := Remediate(t.Context(), db, grants)
-			if err != nil {
-				t.Fatalf("%s: %v", c, err)
+			_, fix, err := withGrants(t.Context(), db, grants)
+			if err != nil || fix.NoFix != "" {
+				t.Fatalf("%s: %q, %v", c, fix.NoFix, err)
 			}
 			seen[c] = true
 			checkWording(t, fix)
@@ -92,7 +90,7 @@ func TestRoleText(t *testing.T) {
 	}
 }
 
-// Every reason there is no fix has a short text, or NoFixError would be lost.
+// Every reason there is no fix has a short text, or NoFix would be empty.
 func TestEveryReasonHasShortText(t *testing.T) {
 	db := snapshot(t)
 	if _, err := db.Exec(catalogSQL); err != nil {
@@ -117,17 +115,6 @@ func TestEveryReasonHasShortText(t *testing.T) {
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestNoFixError(t *testing.T) {
-	fix, err := Remediate(t.Context(), snapshot(t), nil)
-	var no *NoFixError
-	if !errors.Is(err, ErrNoFix) || !errors.As(err, &no) || !reflect.DeepEqual(fix, Fix{}) {
-		t.Fatalf("want a *NoFixError alone, got %+v, %v", fix, err)
-	}
-	if err.Error() != "Pass the grants for this finding: there are none" || no.Details != "no grants: nothing says what opened the path" {
-		t.Errorf("got %q, %q", err, no.Details)
 	}
 }
 

@@ -5,14 +5,15 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/sufield/stave/pkg/stave"
 	tiam "github.com/sufield/transform/iam"
 )
 
@@ -46,7 +47,7 @@ func TestSnapshotUnchanged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, _ := json.Marshal(ask(open(t, src), byHand()["twice"]))
+	want, _ := json.Marshal(remedy(t, open(t, src), finding(user, control)))
 	for _, options := range []string{"", "?mode=ro", "?mode=ro&immutable=1"} {
 		file := filepath.Join(t.TempDir(), "snapshot.db")
 		if err := os.WriteFile(file, before, 0o600); err != nil {
@@ -61,8 +62,8 @@ func TestSnapshotUnchanged(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, _ := json.Marshal(ask(db, byHand()["twice"]))
-		if !bytes.Equal(got, want) || !bytes.Contains(got, []byte(`"Fix"`)) {
+		got, _ := json.Marshal(remedy(t, db, finding(user, control)))
+		if !bytes.Equal(got, want) || !bytes.Contains(got, []byte(`detach-user-policy`)) {
 			t.Errorf("%q\n got %s\nwant %s", options, got, want)
 		}
 		db.Close()
@@ -86,21 +87,19 @@ func TestAtOnce(t *testing.T) {
 	db.SetMaxOpenConns(0)
 	db.SetMaxIdleConns(20) // keep every connection, to look at afterwards
 
-	var asks [][]tiam.ControlGrant
-	var want []string
-	for _, g := range byHand() {
-		asks = append(asks, g)
-		w, _ := json.Marshal(ask(db, g))
-		want = append(want, string(w))
+	asks := evident(t, db)[:20]
+	want := make([]Fix, len(asks))
+	for i, f := range asks {
+		want[i] = remedy(t, db, f)
 	}
 	var wg sync.WaitGroup
 	start := make(chan struct{})
-	for i := range 20 {
+	for i, f := range asks {
 		wg.Go(func() {
 			<-start
-			got, _ := json.Marshal(ask(db, asks[i%len(asks)]))
-			if string(got) != want[i%len(asks)] {
-				t.Errorf("call %d\n got %s\nwant %s", i, got, want[i%len(asks)])
+			got, err := Remediate(context.Background(), db, []stave.Finding{f})
+			if err != nil || !reflect.DeepEqual(got, want[i:i+1]) {
+				t.Errorf("call %d\n got %+v, %v\nwant %+v", i, got, err, want[i])
 			}
 		})
 	}
@@ -116,8 +115,8 @@ func TestAtOnce(t *testing.T) {
 // An error or a cancelled call leaves nothing on the connection.
 func TestNothingLeftAfterError(t *testing.T) {
 	broken := snapshot(t, setPolicy("{not JSON"))
-	if _, err := Remediate(context.Background(), broken, byHand()["twice"]); err == nil || errors.Is(err, ErrNoFix) {
-		t.Errorf("a policy that is not JSON: want an error other than ErrNoFix, got %v", err)
+	if _, _, err := withGrants(context.Background(), broken, byHand()["twice"]); err == nil {
+		t.Error("a policy that is not JSON: want an error")
 	}
 	if left := leftover(t, broken, 1); len(left) > 0 {
 		t.Errorf("after an error: %q", left)
@@ -127,13 +126,13 @@ func TestNothingLeftAfterError(t *testing.T) {
 	for i := range 40 { // cancel at 40 different moments of the call
 		after := time.Duration(i) * 250 * time.Microsecond
 		ctx, cancel := context.WithTimeout(context.Background(), after)
-		Remediate(ctx, db, byHand()["twice"])
+		withGrants(ctx, db, byHand()["twice"])
 		cancel()
 		if left := leftover(t, db, 1); len(left) > 0 {
 			t.Fatalf("after cancelling at %v: %q", after, left)
 		}
 	}
-	if a := ask(db, byHand()["twice"]); a.Fix == nil {
+	if a := ask(t, db, byHand()["twice"]); a.Fix == nil {
 		t.Errorf("the connection no longer works: %+v", a)
 	}
 }
@@ -143,7 +142,7 @@ func TestNothingLeftAfterError(t *testing.T) {
 func TestBracketDenies(t *testing.T) {
 	for _, pattern := range []string{"iam:Create[A]*", "s3:Get[x", "s3:Get]"} {
 		db := snapshot(t, setPolicy(statements(`[{"Effect":"Allow","Action":["iam:CreateAccessKey","`+pattern+`"],"Resource":"*"}]`)))
-		a := ask(db, byHand()["twice"])
+		a := ask(t, db, byHand()["twice"])
 		if a.Fix == nil || len(a.Fix.Commands) != 1 || !strings.Contains(a.Fix.Commands[0], `"Effect":"Deny"`) {
 			t.Errorf("%s: want one deny, got %+v", pattern, a)
 		}
@@ -156,7 +155,7 @@ func TestSameRoleTwice(t *testing.T) {
 	g.Targets = g.Targets[:1]
 	again := g
 	again.Statement = "#1"
-	a := ask(snapshot(t), []tiam.ControlGrant{g, again})
+	a := ask(t, snapshot(t), []tiam.ControlGrant{g, again})
 	if a.Fix == nil || !strings.HasSuffix(strings.Split(a.Fix.Details, "\n\n")[0], "denies it sts:AssumeRole on role privesc4-CreateAccessKey-role.") {
 		t.Errorf("got %+v", a)
 	}

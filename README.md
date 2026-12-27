@@ -2,16 +2,16 @@
 
 Fixing an IAM escalation finding usually means searching old tickets, or asking
 whoever fixed the last one. This library gives you the exact AWS CLI commands
-for one finding, the commands that undo them, who else the change affects, and
+for each finding, the commands that undo them, who else the change affects, and
 what to check first. Any engineer who can change IAM can fix the finding on
 their own. You only need to involve others when Affects lists someone, or a
 check in Before needs a decision.
 
-You give it the snapshot database and `transform`'s evidence for one finding: a
-principal and a Stave control. It returns a `Fix`: the problem and why it
-matters in plain words, what to check before running, the commands to run in
-order, the undo commands, the other users, roles and groups the change touches,
-notes, and `Details` with the full explanation.
+You give it the snapshot database and Stave's findings. It returns one `Fix` for
+each finding, in the same order: the problem and why it matters in plain words,
+what to check before running, the commands to run in order, the undo commands,
+the other users, roles and groups the change touches, notes, and `Details` with
+the full explanation.
 
 ```
 go get github.com/sufield/remediation
@@ -42,22 +42,22 @@ blocks that action in every policy that grants it:
 ## Use
 
 ```go
-snap, err := tiam.Transform(ctx, db, tiam.Options{}) // github.com/sufield/transform/iam
+fixes, err := iam.Remediate(ctx, db, assessment.Findings) // from stave.Apply
 if err != nil {
-	return err
+	return err // something is broken
 }
-grants, err := snap.Grants()
-if err != nil {
-	return err
-}
-var mine []tiam.ControlGrant // one finding: a principal and a control
-for _, g := range grants {
-	if g.AssetID == principal && g.Control == control {
-		mine = append(mine, g)
+for _, fix := range fixes {
+	if fix.NoFix != "" {
+		fmt.Println(fix.Principal, fix.NoFix) // no safe command: what to do instead
+		continue
 	}
+	fmt.Println(fix.Commands)
 }
-fix, err := iam.Remediate(ctx, db, mine) // errors.Is(err, iam.ErrNoFix): no safe command, the message says what to do instead
 ```
+
+It reads only `AssetID` and `ControlID` of a finding, and gets `transform`'s
+evidence from the snapshot itself. For EC2 findings, call `ec2.Remediate` with
+the EC2 snapshot in the same way.
 
 ## A real fix
 
@@ -82,9 +82,13 @@ Notes:    Made from a snapshot taken at 2026-12-26T02:27:24Z.
 Details:  User privesc3-CreateEC2WithExistingInstanceProfile-user could start an EC2 ...
 ```
 
-With no safe command, the error is a `*iam.NoFixError`: its message is one short
-sentence, such as "Take a new snapshot: a policy is missing from this one", and
-its `Details` field has the full reason.
+With no safe command, `NoFix` says what to do instead in one short sentence, such
+as "Fix this one by hand: there is no ready fix for it", and `Details` has the
+full reason. Only `Principal` and `Control` are filled in beside them. A control
+this library doesn't know gets a `NoFix` too.
+
+An error means something is broken, such as a snapshot that can't be read, and
+there are no fixes at all. If the error is about one finding, it names it.
 
 ## What it doesn't do
 
@@ -101,11 +105,10 @@ policy keeps at most 5. `Before` tells you when it does this.
 
 ## EC2
 
-`ec2` does the same for one EC2 finding: an instance ARN and a control. It reads
-the snapshot of `transform/ec2`.
+`ec2` does the same for EC2 findings. It reads the snapshot of `transform/ec2`.
 
 ```go
-fix, err := ec2.Remediate(ctx, db, instanceARN, "CTL.EC2.IMDSV2.001") // errors.Is(err, ec2.ErrNoFix): the message says what to do instead
+fixes, err := ec2.Remediate(ctx, db, assessment.Findings) // one Fix for each finding, in the same order
 ```
 
 It has a fix for one control, `CTL.EC2.IMDSV2.001`: the instance still gives out
@@ -132,9 +135,9 @@ Notes:    If an Auto Scaling group or launch template made this server, fix it t
 Details:  Instance i-0a1 in us-east-1 has a metadata service: a local address where ...
 ```
 
-With no safe command, the error is a `*ec2.NoFixError`: its message is one short
-sentence, such as "Decide whether this server needs a public IP", and its
-`Details` field has the full reason.
+`NoFix` and errors work as in `iam`: with no safe command, `NoFix` is one short
+sentence, such as "Decide whether this server needs a public IP", `Details` has
+the full reason, and only `Instance` and `Control` are filled in beside them.
 
 What it doesn't do:
 
