@@ -28,7 +28,7 @@ func TestEveryControlHasText(t *testing.T) {
 			controls = append(controls, p.Also.Control)
 		}
 		for _, c := range controls {
-			var ok bool // and fits in a policy name, as rules.sql puts it in one
+			var ok bool // and fits in a policy name, as choose.sql puts it in one
 			var problem, why string
 			if err := db.QueryRow(`SELECT could <> '' AND control NOT GLOB '*[^a-zA-Z0-9_+=,.@-]*', problem, why FROM control_text WHERE control = ?`, c).Scan(&ok, &problem, &why); err != nil || !ok {
 				t.Errorf("%s has no text, or cannot be in a policy name: %v", c, err)
@@ -48,14 +48,14 @@ func TestEveryControlHasText(t *testing.T) {
 
 // A role isn't a user, can't be in a group and can't have user policies, so no
 // Problem, Why or Details for a role says so. Transform gives no such finding
-// for some of these controls, so the grants are made by hand; the
-// policy allows them all through NotAction, which always leads to a deny.
+// for some of these controls, so the grants are made by hand. not_action always
+// leads to a deny.
 func TestRoleText(t *testing.T) {
 	paths, err := tiam.Paths()
 	if err != nil {
 		t.Fatal(err)
 	}
-	db := snapshot(t, setPolicy(notAction(`"s3:*"`)))
+	db := snapshot(t)
 	seen := map[string]bool{}
 	for _, p := range paths {
 		controls := []string{p.Control}
@@ -66,7 +66,7 @@ func TestRoleText(t *testing.T) {
 			var grants []tiam.ControlGrant
 			for _, a := range p.Actions {
 				grants = append(grants, tiam.ControlGrant{AssetID: account + "role/privesc4-CreateAccessKey-role", Control: c,
-					Grant: tiam.Grant{Policy: labPol, Statement: "#0", Action: a + " (NotAction)"}})
+					Grant: tiam.Grant{Policy: labPol, Match: "not_action", Action: a}})
 			}
 			_, fix, err := withGrants(t.Context(), db, grants)
 			if err != nil || fix.NoFix != "" {

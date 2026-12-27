@@ -188,13 +188,13 @@ const (
 {"Sid":"A","Effect":"Allow","Action":["iam:CreateAccessKey","iam:GetUser"],"Resource":"*"}]}`
 )
 
-// A repeated Sid: settled when only one statement could grant the action,
-// NoFix when two could.
+// A repeated Sid: the statement's position says which one to change.
 func TestRepeatedSid(t *testing.T) {
 	fixed(t, snapshot(t, setPolicy(sidOnce)), user, control)
-
-	fix := remedy(t, snapshot(t, setPolicy(sidTwice)), finding(user, control))
-	if fix.NoFix != "Fix this one by hand: which statement to change is unclear" || len(fix.Commands) != 0 {
-		t.Errorf("two statements with Sid A grant the action: want NoFix, got %+v", fix)
+	for _, principal := range []string{user, labRole} {
+		fix := fixed(t, snapshot(t, setPolicy(sidTwice)), principal, control)
+		if len(fix.Commands) != 1 || !hasCommand(fix, `"Action":["iam:ListUsers"]`) || !hasCommand(fix, `"Action":["iam:GetUser"]`) {
+			t.Errorf("want one new version, with the action out of both statements: %q", fix.Commands)
+		}
 	}
 }

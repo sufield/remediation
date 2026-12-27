@@ -72,11 +72,33 @@ func withGrants(ctx context.Context, db *sql.DB, grants []tiam.ControlGrant) (st
 	if err != nil {
 		return f, Fix{}, err
 	}
-	fixes, err := remediate(ctx, db, []stave.Finding{f}, meta.CapturedAt, grants)
+	fixes, err := remediate(ctx, db, []stave.Finding{f}, meta.CapturedAt, grants, stored(db))
 	if err != nil {
 		return f, Fix{}, err
 	}
 	return f, fixes[0], nil
+}
+
+// stored is Document for a snapshot transform may refuse: its managed and
+// trust policies, read now because the snapshot may allow one connection only.
+func stored(db *sql.DB) func(string) (json.RawMessage, bool) {
+	docs := map[string]json.RawMessage{}
+	rows, err := db.Query(`SELECT arn, policy FROM iam_policy WHERE policy IS NOT NULL UNION ALL SELECT 'trust:' || arn, assume_role_policy FROM iam_role`)
+	if err != nil {
+		panic(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var policy, doc string
+		if err := rows.Scan(&policy, &doc); err != nil {
+			panic(err)
+		}
+		docs[policy] = json.RawMessage(doc)
+	}
+	return func(policy string) (json.RawMessage, bool) {
+		doc, ok := docs[policy]
+		return doc, ok
+	}
 }
 
 func ask(t *testing.T, db *sql.DB, grants []tiam.ControlGrant) outcome {
@@ -139,9 +161,9 @@ func byHand() map[string][]tiam.ControlGrant {
 	one := func(principal, control string, g tiam.Grant) []tiam.ControlGrant {
 		return []tiam.ControlGrant{{AssetID: principal, Control: control, Grant: g}}
 	}
-	key := tiam.Grant{Policy: labPol, Statement: "#0", Action: "iam:CreateAccessKey"}
+	key := tiam.Grant{Policy: labPol, Match: "named", Action: "iam:CreateAccessKey"}
+	trust := tiam.Grant{Policy: "trust:" + openRole, Match: "named", Action: "sts:AssumeRole"}
 	with := func(change func(*tiam.Grant)) tiam.Grant { g := key; change(&g); return g }
-	assume := "CTL.IAM.ESCALATE.ASSUMEROLE.001"
 	return map[string][]tiam.ControlGrant{
 		"none":                  nil,
 		"twice":                 append(one(user, control, key), one(user, control, key)...),
@@ -153,13 +175,14 @@ func byHand() map[string][]tiam.ControlGrant {
 		"unknown user":          one(account+"user/nobody", control, key),
 		"unknown policy":        one(user, control, with(func(g *tiam.Grant) { g.Policy = labPol + "x" })),
 		"unknown inline policy": one(user, control, with(func(g *tiam.Grant) { g.Policy = "inline:" + user + ":x" })),
-		"no such statement":     one(user, control, with(func(g *tiam.Grant) { g.Statement = "#9" })),
-		"no such Sid":           one(user, control, with(func(g *tiam.Grant) { g.Statement = "Nope" })),
+		"no such statement":     one(user, control, with(func(g *tiam.Grant) { g.StatementIndex = 9 })),
 		"action not granted":    one(user, "CTL.IAM.ESCALATE.UPDATETRUST.001", with(func(g *tiam.Grant) { g.Action = "iam:UpdateAssumeRolePolicy" })),
 		"policy not attached":   one(other, control, key),
-		"trust, no role":        one(user, assume, tiam.Grant{Policy: "trust:x", Statement: "#0", Action: "sts:AssumeRole"}),
-		"trust, two roles": one(user, assume, tiam.Grant{Policy: "trust:x", Statement: "#0", Action: "sts:AssumeRole",
-			Targets: []string{account + "role/privesc4-CreateAccessKey-role", account + "role/conf-open-trust"}}),
+		"trust, no role":        one(user, assume, trust),
+		"trust, two roles": one(user, assume, func() tiam.Grant {
+			trust.Targets = []string{account + "role/privesc4-CreateAccessKey-role", account + "role/conf-open-trust"}
+			return trust
+		}()),
 	}
 }
 

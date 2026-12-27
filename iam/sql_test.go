@@ -137,14 +137,13 @@ func TestNothingLeftAfterError(t *testing.T) {
 	}
 }
 
-// GLOB reads [ ] as a set and IAM does not, so a statement with such a
-// pattern is denied, never edited.
-func TestBracketDenies(t *testing.T) {
+// IAM and transform read [ ] as plain characters, so a pattern with one covers
+// no action: the named action is taken out and the pattern stays.
+func TestBracketStays(t *testing.T) {
 	for _, pattern := range []string{"iam:Create[A]*", "s3:Get[x", "s3:Get]"} {
 		db := snapshot(t, setPolicy(statements(`[{"Effect":"Allow","Action":["iam:CreateAccessKey","`+pattern+`"],"Resource":"*"}]`)))
-		a := ask(t, db, byHand()["twice"])
-		if a.Fix == nil || len(a.Fix.Commands) != 1 || !strings.Contains(a.Fix.Commands[0], `"Effect":"Deny"`) {
-			t.Errorf("%s: want one deny, got %+v", pattern, a)
+		if fix := fixed(t, db, user, control); len(fix.Commands) != 1 || !hasCommand(fix, `"Action":["`+pattern+`"]`) {
+			t.Errorf("%s: want one edit that keeps it: %q", pattern, fix.Commands)
 		}
 	}
 }
@@ -154,7 +153,7 @@ func TestSameRoleTwice(t *testing.T) {
 	g := byHand()["trust, two roles"][0]
 	g.Targets = g.Targets[:1]
 	again := g
-	again.Statement = "#1"
+	again.Policy = "trust:" + labRole
 	a := ask(t, snapshot(t), []tiam.ControlGrant{g, again})
 	if a.Fix == nil || !strings.HasSuffix(strings.Split(a.Fix.Details, "\n\n")[0], "denies it sts:AssumeRole on role privesc4-CreateAccessKey-role.") {
 		t.Errorf("got %+v", a)

@@ -1,8 +1,5 @@
--- The library's data: plain text and templates, no decisions. rules.sql fills
+-- The library's data: plain text and templates, no decisions. write.sql fills
 -- in each %s, in order. These are TEMP tables: Remediate drops them again.
-
--- What Remediate was asked: one row. grants and paths are JSON lists from transform.
-CREATE TEMP TABLE input (principal TEXT, control TEXT, captured_at TEXT, grants TEXT, paths TEXT);
 
 -- What the principal could do, for each control in transform's catalog: for
 -- Details, for Problem (%s is user or role) and for Why. The role_
@@ -167,78 +164,40 @@ INSERT INTO control_text VALUES
    'No condition limits the policy it can write on a group, and every user in it gets that access.');
 
 -- Each step a fix can take. command, undo and show (it prints what is there
--- now) take shell words; change is the step in plain words, for the summary.
-CREATE TEMP TABLE step_text (
-  step TEXT, kind TEXT, -- kind: whose policy it changes; '' for a managed policy itself
-  command TEXT NOT NULL, undo TEXT, show TEXT, change TEXT,
-  PRIMARY KEY (step, kind)
-);
+-- now) take shell words; {kind} is user, role or group: whose policy it changes.
+-- change is the step in plain words, for the summary, and of_group what it adds for a group.
+CREATE TEMP TABLE step_text (step TEXT PRIMARY KEY, command TEXT NOT NULL, undo TEXT, show TEXT, change TEXT, of_group TEXT);
 INSERT INTO step_text VALUES
-  ('deny', 'user',
-   'aws iam put-user-policy --user-name %s --policy-name %s --policy-document %s',
-   'aws iam delete-user-policy --user-name %s --policy-name %s',
+  ('deny',
+   'aws iam put-{kind}-policy --{kind}-name %s --policy-name %s --policy-document %s',
+   'aws iam delete-{kind}-policy --{kind}-name %s --policy-name %s',
    NULL,
-   'adds an inline policy that denies it %s'),
-  ('deny', 'role',
-   'aws iam put-role-policy --role-name %s --policy-name %s --policy-document %s',
-   'aws iam delete-role-policy --role-name %s --policy-name %s',
+   'adds an inline policy that denies it %s', NULL),
+  ('edit inline',
+   'aws iam put-{kind}-policy --{kind}-name %s --policy-name %s --policy-document %s',
+   'aws iam put-{kind}-policy --{kind}-name %s --policy-name %s --policy-document %s',
+   'aws iam get-{kind}-policy --{kind}-name %s --policy-name %s',
+   'removes %s from inline policy %s', ' of group %s'),
+  ('delete inline',
+   'aws iam delete-{kind}-policy --{kind}-name %s --policy-name %s',
+   'aws iam put-{kind}-policy --{kind}-name %s --policy-name %s --policy-document %s',
+   'aws iam get-{kind}-policy --{kind}-name %s --policy-name %s',
+   'deletes inline policy %s', ' of group %s'),
+  ('detach',
+   'aws iam detach-{kind}-policy --{kind}-name %s --policy-arn %s',
+   'aws iam attach-{kind}-policy --{kind}-name %s --policy-arn %s',
    NULL,
-   'adds an inline policy that denies it %s'),
-  ('edit inline', 'user',
-   'aws iam put-user-policy --user-name %s --policy-name %s --policy-document %s',
-   'aws iam put-user-policy --user-name %s --policy-name %s --policy-document %s',
-   'aws iam get-user-policy --user-name %s --policy-name %s',
-   'removes %s from inline policy %s'),
-  ('edit inline', 'role',
-   'aws iam put-role-policy --role-name %s --policy-name %s --policy-document %s',
-   'aws iam put-role-policy --role-name %s --policy-name %s --policy-document %s',
-   'aws iam get-role-policy --role-name %s --policy-name %s',
-   'removes %s from inline policy %s'),
-  ('edit inline', 'group',
-   'aws iam put-group-policy --group-name %s --policy-name %s --policy-document %s',
-   'aws iam put-group-policy --group-name %s --policy-name %s --policy-document %s',
-   'aws iam get-group-policy --group-name %s --policy-name %s',
-   'removes %s from inline policy %s of group %s'),
-  ('delete inline', 'user',
-   'aws iam delete-user-policy --user-name %s --policy-name %s',
-   'aws iam put-user-policy --user-name %s --policy-name %s --policy-document %s',
-   'aws iam get-user-policy --user-name %s --policy-name %s',
-   'deletes inline policy %s'),
-  ('delete inline', 'role',
-   'aws iam delete-role-policy --role-name %s --policy-name %s',
-   'aws iam put-role-policy --role-name %s --policy-name %s --policy-document %s',
-   'aws iam get-role-policy --role-name %s --policy-name %s',
-   'deletes inline policy %s'),
-  ('delete inline', 'group',
-   'aws iam delete-group-policy --group-name %s --policy-name %s',
-   'aws iam put-group-policy --group-name %s --policy-name %s --policy-document %s',
-   'aws iam get-group-policy --group-name %s --policy-name %s',
-   'deletes inline policy %s of group %s'),
-  ('detach', 'user',
-   'aws iam detach-user-policy --user-name %s --policy-arn %s',
-   'aws iam attach-user-policy --user-name %s --policy-arn %s',
-   NULL,
-   'detaches %s'),
-  ('detach', 'role',
-   'aws iam detach-role-policy --role-name %s --policy-arn %s',
-   'aws iam attach-role-policy --role-name %s --policy-arn %s',
-   NULL,
-   'detaches %s'),
-  ('detach', 'group',
-   'aws iam detach-group-policy --group-name %s --policy-arn %s',
-   'aws iam attach-group-policy --group-name %s --policy-arn %s',
-   NULL,
-   'detaches %s from group %s'),
-  ('delete version', '',
+   'detaches %s', ' from group %s'),
+  ('delete version',
    'aws iam delete-policy-version --policy-arn %s --version-id %s',
    NULL,
    'aws iam get-policy-version --policy-arn %s --version-id %s',
-   NULL),
-  ('new version', '',
+   NULL, NULL),
+  ('new version',
    'aws iam create-policy-version --policy-arn %s --policy-document %s --set-as-default',
    'aws iam set-default-policy-version --policy-arn %s --version-id %s',
    'aws iam get-policy --policy-arn %s',
-   'removes %s from policy %s, as a new default version');
+   'removes %s from policy %s, as a new default version', NULL);
 
 -- The full text, for Details: the summary, the warnings and the reasons there is no fix.
 CREATE TEMP TABLE message (name TEXT PRIMARY KEY, text TEXT NOT NULL);
@@ -264,7 +223,7 @@ INSERT INTO message VALUES
   ('no role', 'trust policy %s names no role'),
   ('no policy', 'policy %s is not in the snapshot'),
   ('no statement', 'policy %s has no statement %s'),
-  ('unclear statement', 'policy %s: %s statements have Sid "%s" and %s could grant %s, so which one does is unclear'),
+  ('unknown match', 'transform says policy %s allows %s by "%s", which this library doesn''t know'),
   ('not granted', 'statement %s of %s does not grant %s'),
   ('no default', 'policy %s has no default version in the snapshot, so Undo could not restore it'),
   ('not attached', 'policy %s is not attached to %s or its groups'),
@@ -294,7 +253,7 @@ INSERT INTO short VALUES
   ('no role', 'Take a new snapshot: a trust policy names no role'),
   ('no policy', 'Take a new snapshot: a policy is missing from this one'),
   ('no statement', 'Take a new snapshot: a policy statement is not in this one'),
-  ('unclear statement', 'Fix this one by hand: which statement to change is unclear'),
+  ('unknown match', 'Update this library: it can''t read this evidence'),
   ('not granted', 'Take a new snapshot: the policy doesn''t allow this action'),
   ('no default', 'Take a new snapshot: a policy has no default version in it'),
   ('not attached', 'Take a new snapshot: the policy is not attached here'),

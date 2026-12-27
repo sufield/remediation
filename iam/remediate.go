@@ -2,8 +2,9 @@
 // that close them. It never calls AWS and never runs anything: an engineer
 // reads the commands and runs them by hand.
 //
-// The decisions are SQL views in rules.sql; the text and command templates
-// are tables in catalog.sql.
+// Transform says which statement opened the path, and how. choose.sql picks the
+// change to make and writes it down in the tables of plan.sql. write.sql turns
+// those into commands and words, with the text in catalog.sql.
 package iam
 
 import (
@@ -13,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/sufield/stave/pkg/stave"
 	tiam "github.com/sufield/transform/iam"
@@ -21,8 +23,12 @@ import (
 var (
 	//go:embed catalog.sql
 	catalogSQL string
-	//go:embed rules.sql
-	rulesSQL string
+	//go:embed plan.sql
+	planSQL string
+	//go:embed choose.sql
+	chooseSQL string
+	//go:embed write.sql
+	writeSQL string
 )
 
 // Step is one check to do before running the commands.
@@ -67,11 +73,12 @@ func Remediate(ctx context.Context, db *sql.DB, findings []stave.Finding) ([]Fix
 	if err != nil {
 		return nil, err
 	}
-	return remediate(ctx, db, findings, snap.CapturedAt, grants)
+	return remediate(ctx, db, findings, snap.CapturedAt, grants, snap.Document)
 }
 
-// remediate is Remediate with transform's evidence for every finding given.
-func remediate(ctx context.Context, db *sql.DB, findings []stave.Finding, capturedAt string, grants []tiam.ControlGrant) ([]Fix, error) {
+// remediate is Remediate with transform's evidence for every finding given, and
+// document to get a policy the evidence names.
+func remediate(ctx context.Context, db *sql.DB, findings []stave.Finding, capturedAt string, grants []tiam.ControlGrant, document func(string) (json.RawMessage, bool)) ([]Fix, error) {
 	paths, err := tiam.Paths()
 	if err != nil {
 		return nil, err
@@ -80,13 +87,6 @@ func remediate(ctx context.Context, db *sql.DB, findings []stave.Finding, captur
 	if err != nil {
 		return nil, err
 	}
-	type key struct{ principal, control string }
-	evidence := map[key][]tiam.ControlGrant{}
-	for _, g := range grants {
-		k := key{g.AssetID, g.Control}
-		evidence[k] = append(evidence[k], g)
-	}
-
 	conn, err := db.Conn(ctx) // TEMP tables belong to one connection
 	if err != nil {
 		return nil, err
@@ -94,33 +94,85 @@ func remediate(ctx context.Context, db *sql.DB, findings []stave.Finding, captur
 	defer conn.Close()
 	fixes := make([]Fix, len(findings))
 	for i, f := range findings {
-		k := key{string(f.AssetID), string(f.ControlID)}
-		grantsJSON, err := json.Marshal(evidence[k])
-		if err == nil {
-			fixes[i], err = answer(ctx, conn, k.principal, k.control, capturedAt, string(grantsJSON), string(pathsJSON))
-		}
-		if err != nil {
-			return nil, fmt.Errorf("finding %s %s: %w", k.principal, k.control, err)
+		if fixes[i], err = answer(ctx, conn, string(f.AssetID), string(f.ControlID), capturedAt, grants, string(pathsJSON), document); err != nil {
+			return nil, fmt.Errorf("finding %s %s: %w", f.AssetID, f.ControlID, err)
 		}
 	}
 	return fixes, nil
 }
 
-// answer runs the rules for one finding.
-func answer(ctx context.Context, conn *sql.Conn, principal, control, capturedAt, grants, paths string) (Fix, error) {
+// unfit says why a grant doesn't fit the snapshot, as a reason in catalog.sql
+// and its arguments, or nil if it fits. It only compares: it doesn't interpret the policy.
+func unfit(g tiam.Grant, doc json.RawMessage, found bool) ([]string, error) {
+	if !found {
+		return []string{"no policy", g.Policy}, nil
+	}
+	var policy map[string]json.RawMessage
+	if err := json.Unmarshal(doc, &policy); err != nil {
+		return nil, fmt.Errorf("policy %s: %w", g.Policy, err)
+	}
+	list := []json.RawMessage{nil}
+	_ = json.Unmarshal(policy["Statement"], &list) // fails for a single statement, not in a list: that counts as one
+	if g.StatementIndex < 0 || g.StatementIndex >= len(list) {
+		return []string{"no statement", g.Policy, fmt.Sprintf("#%d", g.StatementIndex)}, nil
+	}
+	if !slices.Contains([]string{"named", "wildcard", "not_action"}, g.Match) {
+		return []string{"unknown match", g.Policy, g.Action, g.Match}, nil
+	}
+	return nil, nil
+}
+
+// answer runs the steps for one finding: get the evidence, choose, write.
+func answer(ctx context.Context, conn *sql.Conn, principal, control, capturedAt string, grants []tiam.ControlGrant, paths string, document func(string) (json.RawMessage, bool)) (Fix, error) {
+	type proof struct { // a grant as choose.sql reads it
+		tiam.Grant
+		Position int    `json:"position"`
+		Match    string `json:"match"`
+		Document string `json:"document"` // a string, so that it stays as captured
+	}
+	evidence := []proof{}
+	choose, chooseArgs := chooseSQL, []any(nil)
+	for _, g := range grants {
+		if g.AssetID != principal || g.Control != control {
+			continue
+		}
+		doc, found := document(g.Policy)
+		evidence = append(evidence, proof{g.Grant, g.StatementIndex, g.Match, string(doc)})
+		reason, err := unfit(g.Grant, doc, found)
+		if err != nil {
+			return Fix{}, err
+		}
+		if reason != nil { // nothing to choose from
+			args, _ := json.Marshal(reason[1:]) // strings always marshal
+			choose, chooseArgs = `INSERT INTO no_fix VALUES (?, ?)`, []any{reason[0], string(args)}
+			break
+		}
+	}
+	evidenceJSON, err := json.Marshal(evidence)
+	if err != nil {
+		return Fix{}, err
+	}
+
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
 		return Fix{}, err
 	}
 	defer tx.Rollback() // always: this is what removes the TEMP tables and views
-	if _, err := tx.ExecContext(ctx, catalogSQL); err != nil {
-		return Fix{}, fmt.Errorf("catalog.sql: %w", err)
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO input VALUES (?, ?, ?, ?, ?)`, principal, control, capturedAt, grants, paths); err != nil {
-		return Fix{}, err
-	}
-	if _, err := tx.ExecContext(ctx, rulesSQL); err != nil {
-		return Fix{}, fmt.Errorf("rules.sql: %w", err)
+	for _, step := range []struct {
+		name, sql string
+		args      []any
+	}{
+		{"finding", `CREATE TEMP TABLE finding AS SELECT ? AS principal, ? AS control, ? AS captured_at`, []any{principal, control, capturedAt}},
+		{"evidence", `CREATE TEMP TABLE evidence AS SELECT key AS n, value AS body FROM json_each(?)`, []any{string(evidenceJSON)}},
+		{"path", `CREATE TEMP TABLE path AS SELECT key AS n, value AS body FROM json_each(?)`, []any{paths}},
+		{"plan.sql", planSQL, nil},
+		{"choose.sql", choose, chooseArgs},
+		{"catalog.sql", catalogSQL, nil},
+		{"write.sql", writeSQL, nil},
+	} {
+		if _, err := tx.ExecContext(ctx, step.sql, step.args...); err != nil {
+			return Fix{}, fmt.Errorf("%s: %w", step.name, err)
+		}
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT kind, text, command FROM answer`)
 	if err != nil {
@@ -128,32 +180,22 @@ func answer(ctx context.Context, conn *sql.Conn, principal, control, capturedAt,
 	}
 	defer rows.Close()
 	fix := Fix{Principal: principal, Control: control}
+	one := map[string]*string{"no fix": &fix.NoFix, "problem": &fix.Problem, "why": &fix.Why, "details": &fix.Details}
+	many := map[string]*[]string{"command": &fix.Commands, "undo": &fix.Undo, "affects": &fix.Affects, "note": &fix.Notes}
 	for rows.Next() {
 		var kind, text, command string
 		if err := rows.Scan(&kind, &text, &command); err != nil {
 			return Fix{}, err
 		}
-		switch kind {
-		case "no fix":
-			fix.NoFix = text
-		case "error":
+		switch {
+		case kind == "error":
 			return Fix{}, errors.New(text)
-		case "problem":
-			fix.Problem = text
-		case "why":
-			fix.Why = text
-		case "before":
+		case kind == "before":
 			fix.Before = append(fix.Before, Step{Text: text, Command: command})
-		case "command":
-			fix.Commands = append(fix.Commands, text)
-		case "undo":
-			fix.Undo = append(fix.Undo, text)
-		case "affects":
-			fix.Affects = append(fix.Affects, text)
-		case "note":
-			fix.Notes = append(fix.Notes, text)
-		case "details":
-			fix.Details = text
+		case one[kind] != nil:
+			*one[kind] = text
+		default:
+			*many[kind] = append(*many[kind], text)
 		}
 	}
 	return fix, rows.Err()

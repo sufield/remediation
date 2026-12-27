@@ -5627,9 +5627,35 @@
   }
  },
  "case Sid twice: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATEACCESSKEY.001": {
-  "NoFix": {
-   "Text": "Fix this one by hand: which statement to change is unclear",
-   "Details": "policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey: 2 statements have Sid \"A\" and 2 could grant iam:CreateAccessKey, so which one does is unclear"
+  "Fix": {
+   "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
+   "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
+   "Before": [
+    {
+     "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
+    },
+    {
+     "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
+     "Command": ""
+    }
+   ],
+   "Commands": [
+    "aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --policy-document '{\"Statement\":[{\"Action\":[\"iam:ListUsers\"],\"Effect\":\"Allow\",\"Resource\":\"*\",\"Sid\":\"A\"},{\"Action\":[\"iam:GetUser\"],\"Effect\":\"Allow\",\"Resource\":\"*\",\"Sid\":\"A\"}],\"Version\":\"2012-10-17\"}' --set-as-default"
+   ],
+   "Undo": [
+    "aws iam set-default-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --version-id v1"
+   ],
+   "Affects": [
+    "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user"
+   ],
+   "Notes": [
+    "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
+    "Take a new one if this role's access has changed since."
+   ],
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
   }
  },
  "case Sid twice: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -6355,9 +6381,35 @@
   }
  },
  "case Sid twice: arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user CTL.IAM.ESCALATE.CREATEACCESSKEY.001": {
-  "NoFix": {
-   "Text": "Fix this one by hand: which statement to change is unclear",
-   "Details": "policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey: 2 statements have Sid \"A\" and 2 could grant iam:CreateAccessKey, so which one does is unclear"
+  "Fix": {
+   "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
+   "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
+   "Problem": "This user can take over another user",
+   "Why": "It can create an access key for another user and act as them.",
+   "Before": [
+    {
+     "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
+    },
+    {
+     "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
+     "Command": ""
+    }
+   ],
+   "Commands": [
+    "aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --policy-document '{\"Statement\":[{\"Action\":[\"iam:ListUsers\"],\"Effect\":\"Allow\",\"Resource\":\"*\",\"Sid\":\"A\"},{\"Action\":[\"iam:GetUser\"],\"Effect\":\"Allow\",\"Resource\":\"*\",\"Sid\":\"A\"}],\"Version\":\"2012-10-17\"}' --set-as-default"
+   ],
+   "Undo": [
+    "aws iam set-default-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --version-id v1"
+   ],
+   "Affects": [
+    "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role"
+   ],
+   "Notes": [
+    "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
+    "Take a new one if this user's access has changed since."
+   ],
+   "Details": "User privesc4-CreateAccessKey-user could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
   }
  },
  "case deny and edit: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATEACCESSKEY.001": {
@@ -26918,12 +26970,6 @@
    "Details": "policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey has no default version in the snapshot, so Undo could not restore it"
   }
  },
- "grants no such Sid": {
-  "NoFix": {
-   "Text": "Fix this one by hand: which statement to change is unclear",
-   "Details": "policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey: 0 statements have Sid \"Nope\" and 0 could grant iam:CreateAccessKey, so which one does is unclear"
-  }
- },
  "grants no such statement": {
   "NoFix": {
    "Text": "Take a new snapshot: a policy statement is not in this one",
@@ -26951,7 +26997,7 @@
  "grants trust, no role": {
   "NoFix": {
    "Text": "Take a new snapshot: a trust policy names no role",
-   "Details": "trust policy trust:x names no role"
+   "Details": "trust policy trust:arn:aws:iam::000000000000:role/conf-open-trust names no role"
   }
  },
  "grants trust, two roles": {

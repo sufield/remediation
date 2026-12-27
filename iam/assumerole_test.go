@@ -17,6 +17,10 @@ const (
 	labRole  = account + "role/privesc4-CreateAccessKey-role"
 )
 
+func notAction(list string) string {
+	return statements(`[{"Effect":"Allow","NotAction":` + list + `,"Resource":"*"}]`)
+}
+
 // anyone adds a role that trusts anyone.
 func anyone(arn, name string) []stmt {
 	return q(`INSERT INTO iam_role (arn, name, assume_role_policy) VALUES (?, ?, ?)`, arn, name,
@@ -107,7 +111,7 @@ func TestAssumeRoleDeny(t *testing.T) {
 // With no role to name, the deny covers every role.
 func TestAssumeRoleNoTargets(t *testing.T) {
 	a := ask(t, snapshot(t, setPolicy(notAction(`"s3:*"`))), []tiam.ControlGrant{{AssetID: user, Control: assume,
-		Grant: tiam.Grant{Policy: labPol, Statement: "#0", Action: "sts:AssumeRole"}}})
+		Grant: tiam.Grant{Policy: labPol, Match: "not_action", Action: "sts:AssumeRole"}}})
 	if a.Fix == nil || len(a.Fix.Commands) != 1 || !strings.Contains(a.Fix.Commands[0], `"Resource":"*"`) {
 		t.Errorf("got %+v", a)
 	}

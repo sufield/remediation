@@ -41,6 +41,21 @@ blocks that action in every policy that grants it:
   finding is about. No policy that allows it is edited, so the principal can
   still assume any other role it could before.
 
+## How it is built
+
+Three jobs, each in its own part of `iam`:
+
+- `transform` says which statement opened the path, and how. The library only
+  checks that this evidence fits the snapshot. If it doesn't, that finding gets a
+  `NoFix`.
+- `choose.sql` picks the change to make: edit, detach or deny. It writes that
+  down as facts and names in the few tables of `plan.sql`.
+- `write.sql` turns those tables into commands, checks and words, with the text
+  in `catalog.sql`. It never sees the snapshot.
+
+The rule: `transform` interprets policies, `remediation` doesn't. It opens a
+policy only to take a named action out of it.
+
 ## Use
 
 ```go
