@@ -32,9 +32,9 @@ func TestRemediate(t *testing.T) {
 	}{
 		{user, "CTL.X", "Fix this one by hand: there is no ready fix for it", "this library has no fix for CTL.X"},
 		{role, control, "", ""},
-		{user, "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001", "Pass the grants for this finding: there are none", "no grants: nothing says what opened the path"},
+		{user, "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001", "Take a new snapshot: this one doesn't explain the finding", "nothing in this snapshot says what opened the path"},
 		{user, control, "", ""},
-		{"someone", control, "Pass the grants for this finding: there are none", "no grants: nothing says what opened the path"},
+		{"someone", control, "Take a new snapshot: this one doesn't explain the finding", "nothing in this snapshot says what opened the path"},
 		{role, control, "", ""},
 	}
 	var findings []stave.Finding

@@ -1582,7 +1582,7 @@
  },
  "case NotAction: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.ASSUMEROLE.001": {
   "NoFix": {
-   "Text": "Get the grants again: the policy doesn't allow this action",
+   "Text": "Take a new snapshot: the policy doesn't allow this action",
    "Details": "statement #0 of arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey does not grant sts:AssumeRole"
   }
  },
@@ -2964,7 +2964,7 @@
  },
  "case NotAction: arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user CTL.IAM.ESCALATE.ASSUMEROLE.001": {
   "NoFix": {
-   "Text": "Get the grants again: the policy doesn't allow this action",
+   "Text": "Take a new snapshot: the policy doesn't allow this action",
    "Details": "statement #0 of arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey does not grant sts:AssumeRole"
   }
  },
@@ -26862,14 +26862,14 @@
  },
  "grants action not granted": {
   "NoFix": {
-   "Text": "Get the grants again: the policy doesn't allow this action",
+   "Text": "Take a new snapshot: the policy doesn't allow this action",
    "Details": "statement #0 of arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey does not grant iam:UpdateAssumeRolePolicy"
   }
  },
  "grants action opens nothing": {
   "NoFix": {
-   "Text": "Check the grants: they don't open the path of this finding",
-   "Details": "the grants open no path of CTL.IAM.ESCALATE.CREATEACCESSKEY.001"
+   "Text": "Take a new snapshot: this one doesn't open the path",
+   "Details": "this snapshot opens no path of CTL.IAM.ESCALATE.CREATEACCESSKEY.001"
   }
  },
  "grants no default version": {
@@ -26892,8 +26892,8 @@
  },
  "grants none": {
   "NoFix": {
-   "Text": "Pass the grants for this finding: there are none",
-   "Details": "no grants: nothing says what opened the path"
+   "Text": "Take a new snapshot: this one doesn't explain the finding",
+   "Details": "nothing in this snapshot says what opened the path"
   }
  },
  "grants not IAM": {
@@ -26904,14 +26904,14 @@
  },
  "grants policy not attached": {
   "NoFix": {
-   "Text": "Get the grants again: the policy is not attached here",
+   "Text": "Take a new snapshot: the policy is not attached here",
    "Details": "policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey is not attached to arn:aws:iam::000000000000:user/conf-reader or its groups"
   }
  },
  "grants trust, no role": {
   "NoFix": {
-   "Text": "Get the grants again: one of them names no role",
-   "Details": "trust grant trust:x names no role"
+   "Text": "Take a new snapshot: a trust policy names no role",
+   "Details": "trust policy trust:x names no role"
   }
  },
  "grants trust, two roles": {
@@ -26964,8 +26964,8 @@
  },
  "grants unknown control": {
   "NoFix": {
-   "Text": "Check the grants: they don't open the path of this finding",
-   "Details": "the grants open no path of CTL.X"
+   "Text": "Take a new snapshot: this one doesn't open the path",
+   "Details": "this snapshot opens no path of CTL.X"
   }
  },
  "grants unknown inline policy": {

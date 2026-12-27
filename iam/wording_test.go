@@ -1,7 +1,9 @@
 package iam
 
 import (
+	"database/sql"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -115,6 +117,46 @@ func TestEveryReasonHasShortText(t *testing.T) {
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Callers pass findings and never see grants, so no text tells them to do
+// anything with grants. 'pass role' is about AWS's iam:PassRole, not the caller.
+func TestNoTextMentionsGrants(t *testing.T) {
+	db := snapshot(t)
+	if _, err := db.Exec(catalogSQL); err != nil {
+		t.Fatal(err)
+	}
+	bad := regexp.MustCompile(`(?i)\b(the grants|no grants|pass)\b`)
+	for _, table := range []string{"message", "short", "control_text", "step_text"} {
+		rows, err := db.Query(`SELECT * FROM ` + table)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		columns, err := rows.Columns()
+		if err != nil {
+			t.Fatal(err)
+		}
+		row, into := make([]sql.NullString, len(columns)), make([]any, len(columns))
+		for i := range row {
+			into[i] = &row[i]
+		}
+		n := 0
+		for rows.Next() {
+			if err := rows.Scan(into...); err != nil {
+				t.Fatal(err)
+			}
+			n++
+			for _, text := range row[1:] { // the first is the name, which no caller sees
+				if row[0].String != "pass role" && bad.MatchString(text.String) {
+					t.Errorf("%s %q says %q", table, row[0].String, text.String)
+				}
+			}
+		}
+		if err := rows.Err(); err != nil || n == 0 {
+			t.Errorf("%s: %d rows, %v", table, n, err)
+		}
 	}
 }
 
