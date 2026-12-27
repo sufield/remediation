@@ -48,14 +48,14 @@ func TestEveryControlHasText(t *testing.T) {
 
 // A role isn't a user, can't be in a group and can't have user policies, so no
 // Problem, Why or Details for a role says so. Transform gives no such finding
-// for some of these controls, so the grants are made by hand; a NotAction grant
-// always leads to a deny.
+// for some of these controls, so the grants are made by hand; the
+// policy allows them all through NotAction, which always leads to a deny.
 func TestRoleText(t *testing.T) {
 	paths, err := tiam.Paths()
 	if err != nil {
 		t.Fatal(err)
 	}
-	db := snapshot(t)
+	db := snapshot(t, setPolicy(notAction(`"s3:*"`)))
 	seen := map[string]bool{}
 	for _, p := range paths {
 		controls := []string{p.Control}

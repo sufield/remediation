@@ -26,11 +26,10 @@ SELECT m.value ->> 'Arn' AS group_arn, u.arn FROM iam_user u, json_each(u."group
 
 -------------------------------------------------------- the action to block
 
--- The grants, in transform's order; not_action: a NotAction allows it.
+-- The grants, in transform's order. Its ' (NotAction)' label is dropped: it is not always there, so the statement decides.
 CREATE TEMP VIEW granted AS
 SELECT g.key AS n, g.value ->> 'policy' AS policy, g.value ->> 'statement' AS statement,
        replace(g.value ->> 'action', ' (NotAction)', '') AS action,
-       g.value ->> 'action' GLOB '* (NotAction)' AS not_action,
        g.value -> 'targets' AS targets
 FROM input, json_each(input.grants) g
 WHERE g.type = 'object'; -- no evidence is JSON null, which json_each gives one row for
@@ -50,11 +49,11 @@ FROM (SELECT n, coalesce((SELECT value FROM json_each(actions) WHERE lower(value
       FROM open_path)
 GROUP BY lower(action);
 
--- Each grant of a blocked action; editable: a policy we may change (not a trust, NotAction or AWS-managed one).
+-- Each grant of a blocked action; editable: a policy we may change (not a trust or AWS-managed one).
 CREATE TEMP VIEW blocked_grant AS
 SELECT row_number() OVER (ORDER BY b.n, g.n) AS n, b.action, g.policy, g.statement, g.targets,
        g.policy GLOB 'trust:*' AS trust,
-       NOT (g.not_action OR g.policy GLOB 'trust:*' OR g.policy GLOB 'arn:aws:iam::aws:policy/*') AS editable
+       NOT (g.policy GLOB 'trust:*' OR g.policy GLOB 'arn:aws:iam::aws:policy/*') AS editable
 FROM blocked b JOIN granted g ON lower(g.action) = lower(b.action);
 CREATE TEMP TABLE saved_blocked_grant AS SELECT * FROM blocked_grant;
 
@@ -76,7 +75,7 @@ SELECT d.policy, s.key AS position, s.value AS body, coalesce(nullif(s.value ->>
 FROM document d,
      json_each(iif(json_type(d.doc, '$.Statement') = 'object', json_array(d.doc -> 'Statement'), d.doc -> 'Statement')) s;
 
--- How each statement with the grant's id covers the action: by name, or by a wildcard.
+-- How each statement with the grant's id covers the action: by name, by a wildcard, or by an Allow whose NotAction doesn't list it.
 CREATE TEMP VIEW candidate AS
 SELECT g.n, g.policy, g.action, s.position,
        EXISTS (SELECT 1 FROM json_each(s.body, '$.Action') a WHERE lower(a.value) = lower(g.action)) AS named,
@@ -85,7 +84,10 @@ SELECT g.n, g.policy, g.action, s.position,
                   -- GLOB reads [ ] as a set and IAM does not: count it as a match, so it leads to a deny
                   OR instr(a.value, '[') OR instr(a.value, ']')) AS wildcard,
        lower(s.body ->> 'Effect') = 'allow' AS allows,
-       json_type(s.body, '$.NotAction') IS NOT NULL AS has_not_action
+       lower(s.body ->> 'Effect') = 'allow' AND json_type(s.body, '$.NotAction') IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM json_each(s.body, '$.NotAction') a
+                         -- a pattern with [ or ] matches no action, since no action has one
+                         WHERE lower(g.action) GLOB lower(a.value) AND NOT (instr(a.value, '[') OR instr(a.value, ']'))) AS not_action
 FROM saved_blocked_grant g JOIN statement s ON s.policy = g.policy AND s.id = g.statement
 WHERE g.editable;
 
@@ -93,17 +95,18 @@ WHERE g.editable;
 CREATE TEMP VIEW source AS
 SELECT * FROM (
   SELECT n, position, named, wildcard, could, count(*) OVER same_grant AS with_id, sum(could) OVER same_grant AS with_could
-  FROM (SELECT *, allows AND (named OR wildcard OR has_not_action) AS could FROM candidate)
+  FROM (SELECT *, allows AND (named OR wildcard OR not_action) AS could FROM candidate)
   WINDOW same_grant AS (PARTITION BY n))
 WHERE with_id = 1 OR (with_could = 1 AND could);
 
 ----------------------------------------------------------- edit or deny
 
 -- Edit the policy if it names the action and no wildcard in the statement would still grant it, else deny (NULL: no fix).
+-- A deny holds whichever statement grants it, so a NotAction in any of them is enough, even if a Sid repeats.
 CREATE TEMP VIEW remedy AS
 SELECT g.n, g.action, g.policy, g.targets, s.position,
        CASE WHEN g.trust THEN 'deny on roles'
-            WHEN NOT g.editable OR s.wildcard THEN 'deny'
+            WHEN NOT g.editable OR s.wildcard OR g.n IN (SELECT n FROM candidate WHERE not_action) THEN 'deny'
             WHEN s.named THEN 'edit' END AS remedy
 FROM saved_blocked_grant g LEFT JOIN source s ON s.n = g.n;
 CREATE TEMP TABLE saved_remedy AS SELECT * FROM remedy;
@@ -339,9 +342,10 @@ FROM (
   UNION ALL
   SELECT 4, g.n, iif(g.statement GLOB '#*', 'no statement', 'unclear statement'), g.policy,
          iif(g.statement GLOB '#*', g.statement, count(c.n)), g.statement,
-         coalesce(sum(c.allows AND (c.named OR c.wildcard OR c.has_not_action)), 0), g.action
+         coalesce(sum(c.allows AND (c.named OR c.wildcard OR c.not_action)), 0), g.action
   FROM saved_blocked_grant g LEFT JOIN candidate c ON c.n = g.n
   WHERE g.editable AND g.policy IN (SELECT policy FROM document) AND g.n NOT IN (SELECT n FROM source)
+    AND g.n NOT IN (SELECT n FROM candidate WHERE not_action)
   GROUP BY g.n
   UNION ALL
   SELECT 4, r.n, 'not granted', g.statement, r.policy, r.action, NULL, NULL

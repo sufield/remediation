@@ -1581,9 +1581,29 @@
   }
  },
  "case NotAction: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.ASSUMEROLE.001": {
-  "NoFix": {
-   "Text": "Take a new snapshot: the policy doesn't allow this action",
-   "Details": "statement #0 of arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey does not grant sts:AssumeRole"
+  "Fix": {
+   "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
+   "Control": "CTL.IAM.ESCALATE.ASSUMEROLE.001",
+   "Problem": "This role can switch to another role",
+   "Why": "It can act as a role that trusts it, and use all of that role's access.",
+   "Before": [
+    {
+     "Text": "Check whether this role needs to act as conf-open-trust. Go if it doesn't. If it does, don't run this fix: review that role's own access instead.",
+     "Command": ""
+    }
+   ],
+   "Commands": [
+    "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+   ],
+   "Undo": [
+    "aws iam delete-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
+   ],
+   "Affects": null,
+   "Notes": [
+    "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
+    "Take a new one if this role's access has changed since."
+   ],
+   "Details": "Role privesc4-CreateAccessKey-role could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -2963,9 +2983,29 @@
   }
  },
  "case NotAction: arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user CTL.IAM.ESCALATE.ASSUMEROLE.001": {
-  "NoFix": {
-   "Text": "Take a new snapshot: the policy doesn't allow this action",
-   "Details": "statement #0 of arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey does not grant sts:AssumeRole"
+  "Fix": {
+   "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
+   "Control": "CTL.IAM.ESCALATE.ASSUMEROLE.001",
+   "Problem": "This user can switch to another role",
+   "Why": "It can act as a role that trusts it, and use all of that role's access.",
+   "Before": [
+    {
+     "Text": "Check whether this user needs to act as conf-open-trust. Go if it doesn't. If it does, don't run this fix: review that role's own access instead.",
+     "Command": ""
+    }
+   ],
+   "Commands": [
+    "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+   ],
+   "Undo": [
+    "aws iam delete-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
+   ],
+   "Affects": null,
+   "Notes": [
+    "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
+    "Take a new one if this user's access has changed since."
+   ],
+   "Details": "User privesc4-CreateAccessKey-user could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
