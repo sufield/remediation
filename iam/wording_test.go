@@ -46,9 +46,10 @@ func TestEveryControlHasText(t *testing.T) {
 	}
 }
 
-// A role can't be in a group or have user policies, so no Problem or Why for a
-// role says so. Transform gives no such finding for most of these controls, so
-// the grants are made by hand; a NotAction grant always leads to a deny.
+// A role isn't a user, can't be in a group and can't have user policies, so no
+// Problem, Why or Details for a role says so. Transform gives no such finding
+// for some of these controls, so the grants are made by hand; a NotAction grant
+// always leads to a deny.
 func TestRoleText(t *testing.T) {
 	paths, err := tiam.Paths()
 	if err != nil {
@@ -74,8 +75,8 @@ func TestRoleText(t *testing.T) {
 			seen[c] = true
 			checkWording(t, fix)
 			t.Logf("%s | %s | %s", c, fix.Problem, fix.Why)
-			for _, text := range []string{fix.Problem, fix.Why} {
-				for _, bad := range []string{"This user", "its own group", "its group", "group it is in", "join"} {
+			for _, text := range []string{fix.Problem, fix.Why, fix.Details} {
+				for _, bad := range []string{"This user", "another user", "its own group", "its group", "group it is in", "join"} {
 					if strings.Contains(text, bad) {
 						t.Errorf("%s says %q of a role: %s", c, bad, text)
 					}

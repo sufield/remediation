@@ -3,8 +3,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": [
     {
      "Text": "Check whether anyone needs version v2 of policy privesc4-CreateAccessKey: this fix deletes it, and Undo can't bring it back. Go if nobody does, or once you have saved the answer.",
@@ -33,7 +33,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\narn:aws:iam::000000000000:policy/privesc4-CreateAccessKey already has 5 versions: the first command deletes version v2, which cannot be undone.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\narn:aws:iam::000000000000:policy/privesc4-CreateAccessKey already has 5 versions: the first command deletes version v2, which cannot be undone.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
   }
  },
  "case 5 versions: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -799,8 +799,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -813,7 +813,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it."
   }
  },
  "case AWS-managed: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -1577,7 +1577,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could add itself to a group with more access. This adds an inline policy that denies it iam:AddUserToGroup."
+   "Details": "Role privesc4-CreateAccessKey-role could add a user to a group with more access. This adds an inline policy that denies it iam:AddUserToGroup."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.ASSUMEROLE.001": {
@@ -1632,8 +1632,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
-   "Problem": "This role can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to act as them.",
+   "Problem": "This role can make a user stronger and act as them",
+   "Why": "It can attach any policy to a user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -1646,7 +1646,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could attach a policy to another user and create an access key to act as them. This adds an inline policy that denies it iam:AttachUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could attach a policy to a user and create an access key to act as them. This adds an inline policy that denies it iam:AttachUserPolicy."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001": {
@@ -1674,8 +1674,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -1688,14 +1688,14 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATELOGINPROFILE.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATELOGINPROFILE.001",
-   "Problem": "This role can set a first password for another user",
+   "Problem": "This role can set a first password for a user",
    "Why": "It can give a console password to a user who has none, and sign in as them.",
    "Before": null,
    "Commands": [
@@ -1709,7 +1709,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could set a console password for another user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
+   "Details": "Role privesc4-CreateAccessKey-role could set a console password for a user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATEPOLICYVERSION.001": {
@@ -2029,8 +2029,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
-   "Problem": "This role can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
+   "Problem": "This role can write a user's access and act as them",
+   "Why": "It can write a policy that gives a user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -2043,7 +2043,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on another user and create an access key to act as them. This adds an inline policy that denies it iam:PutUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on a user and create an access key to act as them. This adds an inline policy that denies it iam:PutUserPolicy."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.PUTUSERPOLICY.NOCONDITION.001": {
@@ -2064,7 +2064,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on itself, with no condition limiting it. This adds an inline policy that denies it iam:PutUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on a user, with no condition limiting it. This adds an inline policy that denies it iam:PutUserPolicy."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.SAGEMAKER.PRESIGNEDURL.001": {
@@ -2181,8 +2181,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001",
-   "Problem": "This role can change another user's password",
-   "Why": "It can reset another user's console password and sign in as them.",
+   "Problem": "This role can change a user's password",
+   "Why": "It can reset a user's console password and sign in as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:UpdateLoginProfile\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -2195,7 +2195,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could reset another user's console password and sign in as them. This adds an inline policy that denies it iam:UpdateLoginProfile."
+   "Details": "Role privesc4-CreateAccessKey-role could reset a user's console password and sign in as them. This adds an inline policy that denies it iam:UpdateLoginProfile."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.UPDATETRUST.001": {
@@ -4804,8 +4804,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
@@ -4829,7 +4829,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
   }
  },
  "case Sid once: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -6324,8 +6324,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -6338,14 +6338,14 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
   }
  },
  "case deny and edit: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATELOGINPROFILE.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATELOGINPROFILE.001",
-   "Problem": "This role can set a first password for another user",
+   "Problem": "This role can set a first password for a user",
    "Why": "It can give a console password to a user who has none, and sign in as them.",
    "Before": null,
    "Commands": [
@@ -6359,7 +6359,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could set a console password for another user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
+   "Details": "Role privesc4-CreateAccessKey-role could set a console password for a user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
   }
  },
  "case deny and edit: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATEPOLICYVERSION.001": {
@@ -7193,7 +7193,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could add itself to a group with more access. This adds an inline policy that denies it iam:AddUserToGroup."
+   "Details": "Role privesc4-CreateAccessKey-role could add a user to a group with more access. This adds an inline policy that denies it iam:AddUserToGroup."
   }
  },
  "case deny name taken twice: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -7242,8 +7242,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
-   "Problem": "This role can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to act as them.",
+   "Problem": "This role can make a user stronger and act as them",
+   "Why": "It can attach any policy to a user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7256,15 +7256,15 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could attach a policy to another user and create an access key to act as them. This adds an inline policy that denies it iam:AttachUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could attach a policy to a user and create an access key to act as them. This adds an inline policy that denies it iam:AttachUserPolicy."
   }
  },
  "case deny name taken twice: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATEACCESSKEY.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7277,14 +7277,14 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
   }
  },
  "case deny name taken twice: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATELOGINPROFILE.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATELOGINPROFILE.001",
-   "Problem": "This role can set a first password for another user",
+   "Problem": "This role can set a first password for a user",
    "Why": "It can give a console password to a user who has none, and sign in as them.",
    "Before": null,
    "Commands": [
@@ -7298,7 +7298,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could set a console password for another user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
+   "Details": "Role privesc4-CreateAccessKey-role could set a console password for a user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
   }
  },
  "case deny name taken twice: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATEPOLICYVERSION.001": {
@@ -7368,8 +7368,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
-   "Problem": "This role can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
+   "Problem": "This role can write a user's access and act as them",
+   "Why": "It can write a policy that gives a user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7382,7 +7382,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on another user and create an access key to act as them. This adds an inline policy that denies it iam:PutUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on a user and create an access key to act as them. This adds an inline policy that denies it iam:PutUserPolicy."
   }
  },
  "case deny name taken twice: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.PUTUSERPOLICY.NOCONDITION.001": {
@@ -7403,15 +7403,15 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on itself, with no condition limiting it. This adds an inline policy that denies it iam:PutUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on a user, with no condition limiting it. This adds an inline policy that denies it iam:PutUserPolicy."
   }
  },
  "case deny name taken twice: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001",
-   "Problem": "This role can change another user's password",
-   "Why": "It can reset another user's console password and sign in as them.",
+   "Problem": "This role can change a user's password",
+   "Why": "It can reset a user's console password and sign in as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:UpdateLoginProfile\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7424,7 +7424,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could reset another user's console password and sign in as them. This adds an inline policy that denies it iam:UpdateLoginProfile."
+   "Details": "Role privesc4-CreateAccessKey-role could reset a user's console password and sign in as them. This adds an inline policy that denies it iam:UpdateLoginProfile."
   }
  },
  "case deny name taken twice: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.UPDATETRUST.001": {
@@ -8510,8 +8510,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -8525,7 +8525,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it.\n\nPolicy privesc4-CreateAccessKey stays attached to group keys, group spare, user conf-reader, user privesc4-CreateAccessKey-user: they keep this access and may have their own finding."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it.\n\nPolicy privesc4-CreateAccessKey stays attached to group keys, group spare, user conf-reader, user privesc4-CreateAccessKey-user: they keep this access and may have their own finding."
   }
  },
  "case detach from user and group: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -9330,7 +9330,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could add itself to a group with more access. This adds an inline policy that denies it iam:AddUserToGroup."
+   "Details": "Role privesc4-CreateAccessKey-role could add a user to a group with more access. This adds an inline policy that denies it iam:AddUserToGroup."
   }
  },
  "case everything: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.ASSUMEROLE.001": {
@@ -9405,8 +9405,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
-   "Problem": "This role can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to act as them.",
+   "Problem": "This role can make a user stronger and act as them",
+   "Why": "It can attach any policy to a user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -9419,15 +9419,15 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could attach a policy to another user and create an access key to act as them. This adds an inline policy that denies it iam:AttachUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could attach a policy to a user and create an access key to act as them. This adds an inline policy that denies it iam:AttachUserPolicy."
   }
  },
  "case everything: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATEACCESSKEY.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -9440,14 +9440,14 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
   }
  },
  "case everything: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATELOGINPROFILE.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATELOGINPROFILE.001",
-   "Problem": "This role can set a first password for another user",
+   "Problem": "This role can set a first password for a user",
    "Why": "It can give a console password to a user who has none, and sign in as them.",
    "Before": null,
    "Commands": [
@@ -9461,7 +9461,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could set a console password for another user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
+   "Details": "Role privesc4-CreateAccessKey-role could set a console password for a user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
   }
  },
  "case everything: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATEPOLICYVERSION.001": {
@@ -9729,8 +9729,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
-   "Problem": "This role can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
+   "Problem": "This role can write a user's access and act as them",
+   "Why": "It can write a policy that gives a user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -9743,7 +9743,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on another user and create an access key to act as them. This adds an inline policy that denies it iam:PutUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on a user and create an access key to act as them. This adds an inline policy that denies it iam:PutUserPolicy."
   }
  },
  "case everything: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.PUTUSERPOLICY.NOCONDITION.001": {
@@ -9764,7 +9764,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on itself, with no condition limiting it. This adds an inline policy that denies it iam:PutUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on a user, with no condition limiting it. This adds an inline policy that denies it iam:PutUserPolicy."
   }
  },
  "case everything: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.SAGEMAKER.PRESIGNEDURL.001": {
@@ -9860,8 +9860,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001",
-   "Problem": "This role can change another user's password",
-   "Why": "It can reset another user's console password and sign in as them.",
+   "Problem": "This role can change a user's password",
+   "Why": "It can reset a user's console password and sign in as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:UpdateLoginProfile\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -9874,7 +9874,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could reset another user's console password and sign in as them. This adds an inline policy that denies it iam:UpdateLoginProfile."
+   "Details": "Role privesc4-CreateAccessKey-role could reset a user's console password and sign in as them. This adds an inline policy that denies it iam:UpdateLoginProfile."
   }
  },
  "case everything: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.UPDATETRUST.001": {
@@ -11273,8 +11273,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": [
     {
      "Text": "Check whether anyone needs version v9 of policy privesc4-CreateAccessKey: this fix deletes it, and Undo can't bring it back. Go if nobody does, or once you have saved the answer.",
@@ -11303,7 +11303,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\narn:aws:iam::000000000000:policy/privesc4-CreateAccessKey already has 5 versions: the first command deletes version v9, which cannot be undone.\n\nThis fix was made from version v2 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\narn:aws:iam::000000000000:policy/privesc4-CreateAccessKey already has 5 versions: the first command deletes version v9, which cannot be undone.\n\nThis fix was made from version v2 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
   }
  },
  "case five versions, old default: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -12069,8 +12069,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -12083,7 +12083,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it."
   }
  },
  "case group inline edit: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -12878,8 +12878,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -12892,7 +12892,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it."
   }
  },
  "case group inline policy: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -13687,8 +13687,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
@@ -13714,7 +13714,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 3 others in Affects: check that each still has what it needs."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 3 others in Affects: check that each still has what it needs."
   }
  },
  "case group managed policy: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -14525,7 +14525,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could add itself to a group with more access. This adds an inline policy that denies it iam:AddUserToGroup."
+   "Details": "Role privesc4-CreateAccessKey-role could add a user to a group with more access. This adds an inline policy that denies it iam:AddUserToGroup."
   }
  },
  "case iam:*: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -14574,8 +14574,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
-   "Problem": "This role can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to act as them.",
+   "Problem": "This role can make a user stronger and act as them",
+   "Why": "It can attach any policy to a user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14588,15 +14588,15 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could attach a policy to another user and create an access key to act as them. This adds an inline policy that denies it iam:AttachUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could attach a policy to a user and create an access key to act as them. This adds an inline policy that denies it iam:AttachUserPolicy."
   }
  },
  "case iam:*: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATEACCESSKEY.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14609,14 +14609,14 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
   }
  },
  "case iam:*: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATELOGINPROFILE.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATELOGINPROFILE.001",
-   "Problem": "This role can set a first password for another user",
+   "Problem": "This role can set a first password for a user",
    "Why": "It can give a console password to a user who has none, and sign in as them.",
    "Before": null,
    "Commands": [
@@ -14630,7 +14630,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could set a console password for another user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
+   "Details": "Role privesc4-CreateAccessKey-role could set a console password for a user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
   }
  },
  "case iam:*: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATEPOLICYVERSION.001": {
@@ -14700,8 +14700,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
-   "Problem": "This role can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
+   "Problem": "This role can write a user's access and act as them",
+   "Why": "It can write a policy that gives a user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14714,7 +14714,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on another user and create an access key to act as them. This adds an inline policy that denies it iam:PutUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on a user and create an access key to act as them. This adds an inline policy that denies it iam:PutUserPolicy."
   }
  },
  "case iam:*: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.PUTUSERPOLICY.NOCONDITION.001": {
@@ -14735,15 +14735,15 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on itself, with no condition limiting it. This adds an inline policy that denies it iam:PutUserPolicy."
+   "Details": "Role privesc4-CreateAccessKey-role could write an inline policy on a user, with no condition limiting it. This adds an inline policy that denies it iam:PutUserPolicy."
   }
  },
  "case iam:*: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001",
-   "Problem": "This role can change another user's password",
-   "Why": "It can reset another user's console password and sign in as them.",
+   "Problem": "This role can change a user's password",
+   "Why": "It can reset a user's console password and sign in as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:UpdateLoginProfile\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14756,7 +14756,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could reset another user's console password and sign in as them. This adds an inline policy that denies it iam:UpdateLoginProfile."
+   "Details": "Role privesc4-CreateAccessKey-role could reset a user's console password and sign in as them. This adds an inline policy that denies it iam:UpdateLoginProfile."
   }
  },
  "case iam:*: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.UPDATETRUST.001": {
@@ -15842,8 +15842,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -15856,7 +15856,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it."
   }
  },
  "case inline user policy: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -16611,8 +16611,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
@@ -16636,7 +16636,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
   }
  },
  "case lower case: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -17397,8 +17397,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -17412,7 +17412,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it.\n\nPolicy privesc4-CreateAccessKey stays attached to user privesc4-CreateAccessKey-user: they keep this access and may have their own finding."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it.\n\nPolicy privesc4-CreateAccessKey stays attached to user privesc4-CreateAccessKey-user: they keep this access and may have their own finding."
   }
  },
  "case named twice in two cases: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -18163,8 +18163,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
@@ -18188,7 +18188,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
   }
  },
  "case named, and a wildcard that doesn't match: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -18949,8 +18949,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -18963,14 +18963,14 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
   }
  },
  "case named, and a wildcard that matches: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATELOGINPROFILE.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATELOGINPROFILE.001",
-   "Problem": "This role can set a first password for another user",
+   "Problem": "This role can set a first password for a user",
    "Why": "It can give a console password to a user who has none, and sign in as them.",
    "Before": null,
    "Commands": [
@@ -18984,7 +18984,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could set a console password for another user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
+   "Details": "Role privesc4-CreateAccessKey-role could set a console password for a user and sign in as them. This adds an inline policy that denies it iam:CreateLoginProfile."
   }
  },
  "case named, and a wildcard that matches: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.CREATEPOLICYVERSION.001": {
@@ -19797,8 +19797,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
@@ -19822,7 +19822,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
   }
  },
  "case odd characters and key order: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -20583,8 +20583,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
@@ -20608,7 +20608,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
   }
  },
  "case one statement, not a list: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -21369,8 +21369,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -21383,7 +21383,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This adds an inline policy that denies it iam:CreateAccessKey."
   }
  },
  "case question mark: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -22133,8 +22133,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
@@ -22158,7 +22158,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
   }
  },
  "case quote and condition: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -22919,8 +22919,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
@@ -22945,7 +22945,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 2 others in Affects: check that each still has what it needs."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 2 others in Affects: check that each still has what it needs."
   }
  },
  "case shared policy: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -23740,8 +23740,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -23755,7 +23755,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it.\n\nPolicy privesc4-CreateAccessKey stays attached to user privesc4-CreateAccessKey-user: they keep this access and may have their own finding."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it.\n\nPolicy privesc4-CreateAccessKey stays attached to user privesc4-CreateAccessKey-user: they keep this access and may have their own finding."
   }
  },
  "case stale inline: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -24513,8 +24513,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
@@ -24538,7 +24538,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This removes iam:CreateAccessKey from policy privesc4-CreateAccessKey, as a new default version.\n\nThis fix was made from version v1 of policy arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey, as captured at 2026-12-26T03:41:42Z. Check the current default version with `aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey`: if it has changed since then, take a new snapshot instead of running this fix.\n\nThis also changes access for 1 other in Affects: check that each still has what it needs."
   }
  },
  "case statement dropped, one left: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -26085,8 +26085,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -26100,7 +26100,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it.\n\nPolicy privesc4-CreateAccessKey stays attached to user privesc4-CreateAccessKey-user: they keep this access and may have their own finding."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it.\n\nPolicy privesc4-CreateAccessKey stays attached to user privesc4-CreateAccessKey-user: they keep this access and may have their own finding."
   }
  },
  "case two policies: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -27779,7 +27779,7 @@
     "Made from a snapshot taken at 2026-12-26T02:28:29Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc10-PutUserPolicy-role could write an inline policy on itself, with no condition limiting it. This detaches privesc10-PutUserPolicy, the only policy that allows it.\n\nPolicy privesc10-PutUserPolicy stays attached to user privesc10-PutUserPolicy-user: they keep this access and may have their own finding."
+   "Details": "Role privesc10-PutUserPolicy-role could write an inline policy on a user, with no condition limiting it. This detaches privesc10-PutUserPolicy, the only policy that allows it.\n\nPolicy privesc10-PutUserPolicy stays attached to user privesc10-PutUserPolicy-user: they keep this access and may have their own finding."
   }
  },
  "privesc10-PutUserPolicy: arn:aws:iam::000000000000:user/privesc10-PutUserPolicy-user CTL.IAM.ESCALATE.PUTUSERPOLICY.001": {
@@ -27977,7 +27977,7 @@
     "Made from a snapshot taken at 2026-12-26T02:28:58Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc13-AddUserToGroup-role could add itself to a group with more access. This detaches privesc13-AddUserToGroup, the only policy that allows it.\n\nPolicy privesc13-AddUserToGroup stays attached to user privesc13-AddUserToGroup-user: they keep this access and may have their own finding."
+   "Details": "Role privesc13-AddUserToGroup-role could add a user to a group with more access. This detaches privesc13-AddUserToGroup, the only policy that allows it.\n\nPolicy privesc13-AddUserToGroup stays attached to user privesc13-AddUserToGroup-user: they keep this access and may have their own finding."
   }
  },
  "privesc13-AddUserToGroup: arn:aws:iam::000000000000:user/privesc13-AddUserToGroup-user CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -28674,8 +28674,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
-   "Problem": "This role can take over another user",
-   "Why": "It can create an access key for another user and act as them.",
+   "Problem": "This role can take over a user",
+   "Why": "It can create an access key for a user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -28689,7 +28689,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it.\n\nPolicy privesc4-CreateAccessKey stays attached to user privesc4-CreateAccessKey-user: they keep this access and may have their own finding."
+   "Details": "Role privesc4-CreateAccessKey-role could create an access key for a user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it.\n\nPolicy privesc4-CreateAccessKey stays attached to user privesc4-CreateAccessKey-user: they keep this access and may have their own finding."
   }
  },
  "privesc4-CreateAccessKey: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ADDUSERTOGROUP.001": {
@@ -29440,7 +29440,7 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc5-CreateLoginProfile-role",
    "Control": "CTL.IAM.ESCALATE.CREATELOGINPROFILE.001",
-   "Problem": "This role can set a first password for another user",
+   "Problem": "This role can set a first password for a user",
    "Why": "It can give a console password to a user who has none, and sign in as them.",
    "Before": null,
    "Commands": [
@@ -29455,7 +29455,7 @@
     "Made from a snapshot taken at 2026-12-26T02:27:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc5-CreateLoginProfile-role could set a console password for another user and sign in as them. This detaches privesc5-CreateLoginProfile, the only policy that allows it.\n\nPolicy privesc5-CreateLoginProfile stays attached to user privesc5-CreateLoginProfile-user: they keep this access and may have their own finding."
+   "Details": "Role privesc5-CreateLoginProfile-role could set a console password for a user and sign in as them. This detaches privesc5-CreateLoginProfile, the only policy that allows it.\n\nPolicy privesc5-CreateLoginProfile stays attached to user privesc5-CreateLoginProfile-user: they keep this access and may have their own finding."
   }
  },
  "privesc5-CreateLoginProfile: arn:aws:iam::000000000000:user/privesc5-CreateLoginProfile-user CTL.IAM.ESCALATE.CREATELOGINPROFILE.001": {
@@ -29484,8 +29484,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc6-UpdateLoginProfile-role",
    "Control": "CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001",
-   "Problem": "This role can change another user's password",
-   "Why": "It can reset another user's console password and sign in as them.",
+   "Problem": "This role can change a user's password",
+   "Why": "It can reset a user's console password and sign in as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc6-UpdateLoginProfile-role --policy-arn arn:aws:iam::000000000000:policy/privesc6-UpdateLoginProfile"
@@ -29499,7 +29499,7 @@
     "Made from a snapshot taken at 2026-12-26T02:27:51Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc6-UpdateLoginProfile-role could reset another user's console password and sign in as them. This detaches privesc6-UpdateLoginProfile, the only policy that allows it.\n\nPolicy privesc6-UpdateLoginProfile stays attached to user privesc6-UpdateLoginProfile-user: they keep this access and may have their own finding."
+   "Details": "Role privesc6-UpdateLoginProfile-role could reset a user's console password and sign in as them. This detaches privesc6-UpdateLoginProfile, the only policy that allows it.\n\nPolicy privesc6-UpdateLoginProfile stays attached to user privesc6-UpdateLoginProfile-user: they keep this access and may have their own finding."
   }
  },
  "privesc6-UpdateLoginProfile: arn:aws:iam::000000000000:user/privesc6-UpdateLoginProfile-user CTL.IAM.ESCALATE.UPDATELOGINPROFILE.001": {

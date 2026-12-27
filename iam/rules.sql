@@ -275,7 +275,7 @@ WHERE e.owner IS NULL AND e.after IS NULL AND i.arn <> (SELECT principal FROM in
 -- What the principal could do, and what the fix changes.
 CREATE TEMP VIEW summary AS
 SELECT printf(m.text, iif(p.kind = 'user', 'User', 'Role'), p.name,
-              coalesce(c.could, (SELECT text FROM message WHERE name = 'could, no text')), s.changes) AS text
+              coalesce(iif(p.kind = 'role', c.role_could, NULL), c.could, (SELECT text FROM message WHERE name = 'could, no text')), s.changes) AS text
 FROM message m, principal p, input i LEFT JOIN control_text c ON c.control = i.control,
      (SELECT iif(count(*) = 1 AND min(step) IN ('detach', 'delete inline'),
                  printf((SELECT text FROM message WHERE name = 'only policy'), min(words)),
