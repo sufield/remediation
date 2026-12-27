@@ -8,6 +8,7 @@
 package iam
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	_ "embed"
@@ -111,8 +112,12 @@ func unfit(g tiam.Grant, doc json.RawMessage, found bool) ([]string, error) {
 	if err := json.Unmarshal(doc, &policy); err != nil {
 		return nil, fmt.Errorf("policy %s: %w", g.Policy, err)
 	}
-	list := []json.RawMessage{nil}
-	_ = json.Unmarshal(policy["Statement"], &list) // fails for a single statement, not in a list: that counts as one
+	list := []json.RawMessage{policy["Statement"]}
+	if !bytes.HasPrefix(list[0], []byte("{")) { // else a single statement, not in a list
+		if err := json.Unmarshal(list[0], &list); err != nil {
+			return nil, fmt.Errorf("policy %s: Statement: %w", g.Policy, err)
+		}
+	}
 	if g.StatementIndex < 0 || g.StatementIndex >= len(list) {
 		return []string{"no statement", g.Policy, fmt.Sprintf("#%d", g.StatementIndex)}, nil
 	}

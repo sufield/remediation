@@ -180,6 +180,17 @@ func TestEditKeepsTheRest(t *testing.T) {
 	}
 }
 
+// A statement whose Action is an empty list applies to nothing. An edit of
+// another statement in the policy keeps it as it is.
+func TestEditKeepsEmptyAction(t *testing.T) {
+	const empty = `{"Action":[],"Effect":"Allow","Resource":"*","Sid":"Nothing"}`
+	db := snapshot(t, setPolicy(statements(`[`+empty+`,{"Effect":"Allow","Action":["iam:CreateAccessKey","iam:ListUsers"],"Resource":"*"}]`)))
+	fix := fixed(t, db, user, control)
+	if want := `"Statement":[` + empty + `,{"Action":["iam:ListUsers"],"Effect":"Allow","Resource":"*"}]`; len(fix.Commands) != 1 || !hasCommand(fix, want) {
+		t.Errorf("want one edit with %s: %q", want, fix.Commands)
+	}
+}
+
 // Sid A twice: in sidOnce one statement grants the action, in sidTwice both do.
 const (
 	sidOnce = `{"Version":"2012-10-17","Statement":[{"Sid":"A","Effect":"Allow","Action":["iam:CreateAccessKey","iam:ListUsers"],"Resource":"*"},

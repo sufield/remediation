@@ -108,6 +108,17 @@ func TestEvidenceDoesNotFit(t *testing.T) {
 	}
 }
 
+// transform has checked every document, so a Statement that can't be read is a
+// fault, not a reason for NoFix.
+func TestStatementUnreadable(t *testing.T) {
+	for _, doc := range []string{`{"Version":"2012-10-17"}`, statements(`"x"`), statements(`7`)} {
+		_, fix, err := withGrants(t.Context(), snapshot(t, setPolicy(doc)), byHand()["twice"])
+		if err == nil || !strings.Contains(err.Error(), "policy "+labPol+": Statement: ") {
+			t.Errorf("%s: want an error that names the policy, got %v, %+v", doc, err, fix)
+		}
+	}
+}
+
 // transform's Match decides between an edit and a deny, whatever the action's label says.
 func TestMatchDecides(t *testing.T) {
 	for match, command := range map[string]string{"named": "detach-user-policy", "wildcard": `"Effect":"Deny"`, "not_action": `"Effect":"Deny"`} {

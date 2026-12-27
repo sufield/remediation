@@ -16716,7 +16716,7 @@
     }
    ],
    "Commands": [
-    "aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --policy-document '{\"Statement\":[{\"Action\":[\"iam:ListUsers\"],\"Effect\":\"allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}' --set-as-default"
+    "aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --policy-document '{\"Statement\":[{\"Action\":[\"iam:ListUsers\"],\"Effect\":\"Allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}' --set-as-default"
    ],
    "Undo": [
     "aws iam set-default-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --version-id v1"
@@ -17470,7 +17470,7 @@
     }
    ],
    "Commands": [
-    "aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --policy-document '{\"Statement\":[{\"Action\":[\"iam:ListUsers\"],\"Effect\":\"allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}' --set-as-default"
+    "aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --policy-document '{\"Statement\":[{\"Action\":[\"iam:ListUsers\"],\"Effect\":\"Allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}' --set-as-default"
    ],
    "Undo": [
     "aws iam set-default-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --version-id v1"
@@ -19902,7 +19902,7 @@
     }
    ],
    "Commands": [
-    "aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --policy-document '{\"Id\":\"it'\\''s \\\"here\\\" \\\\ and\\nthere\",\"Statement\":[{\"Action\":[\"iam:ListUsers\"],\"Condition\":{\"StringLike\":{\"z\":\"<a&b> é \\u0041 $(x) %s {name}\",\"a\":[true,1.0,1e3,null]},\"Bool\":{\"aws:x\":\"false\"}},\"Effect\":\"Allow\",\"Resource\":\"*\",\"Sid\":\"Z\"}],\"Version\":\"2012-10-17\"}' --set-as-default"
+    "aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --policy-document '{\"Id\":\"it'\\''s \\\"here\\\" \\\\ and\\nthere\",\"Statement\":[{\"Action\":[\"iam:ListUsers\"],\"Condition\":{\"StringLike\":{\"z\":\"<a&b> é \\u0041 $(x) %s {name}\",\"a\":[true,1.0,1e3]},\"Bool\":{\"aws:x\":\"false\"}},\"Effect\":\"Allow\",\"Resource\":\"*\",\"Sid\":\"Z\"}],\"Version\":\"2012-10-17\"}' --set-as-default"
    ],
    "Undo": [
     "aws iam set-default-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --version-id v1"
@@ -20656,7 +20656,7 @@
     }
    ],
    "Commands": [
-    "aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --policy-document '{\"Id\":\"it'\\''s \\\"here\\\" \\\\ and\\nthere\",\"Statement\":[{\"Action\":[\"iam:ListUsers\"],\"Condition\":{\"StringLike\":{\"z\":\"<a&b> é \\u0041 $(x) %s {name}\",\"a\":[true,1.0,1e3,null]},\"Bool\":{\"aws:x\":\"false\"}},\"Effect\":\"Allow\",\"Resource\":\"*\",\"Sid\":\"Z\"}],\"Version\":\"2012-10-17\"}' --set-as-default"
+    "aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --policy-document '{\"Id\":\"it'\\''s \\\"here\\\" \\\\ and\\nthere\",\"Statement\":[{\"Action\":[\"iam:ListUsers\"],\"Condition\":{\"StringLike\":{\"z\":\"<a&b> é \\u0041 $(x) %s {name}\",\"a\":[true,1.0,1e3]},\"Bool\":{\"aws:x\":\"false\"}},\"Effect\":\"Allow\",\"Resource\":\"*\",\"Sid\":\"Z\"}],\"Version\":\"2012-10-17\"}' --set-as-default"
    ],
    "Undo": [
     "aws iam set-default-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --version-id v1"
