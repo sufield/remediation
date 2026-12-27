@@ -102,12 +102,13 @@ WHERE with_id = 1 OR (with_could = 1 AND could);
 ----------------------------------------------------------- edit or deny
 
 -- Edit the policy if it names the action and no wildcard in the statement would still grant it, else deny (NULL: no fix).
+-- sts:AssumeRole is always denied, on the finding's roles only: an edit would take it away for every role.
 -- A deny holds whichever statement grants it, so a NotAction in any of them is enough, even if a Sid repeats.
 CREATE TEMP VIEW remedy AS
 SELECT g.n, g.action, g.policy, g.targets, s.position,
        CASE WHEN g.trust THEN 'deny on roles'
             WHEN NOT g.editable OR s.wildcard OR g.n IN (SELECT n FROM candidate WHERE not_action) THEN 'deny'
-            WHEN s.named THEN 'edit' END AS remedy
+            WHEN s.named THEN iif(lower(g.action) = 'sts:assumerole', 'deny', 'edit') END AS remedy
 FROM saved_blocked_grant g LEFT JOIN source s ON s.n = g.n;
 CREATE TEMP TABLE saved_remedy AS SELECT * FROM remedy;
 

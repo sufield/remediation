@@ -43,6 +43,8 @@ func assumable(t *testing.T, db *sql.DB, principal string) []string {
 // none, and can be undone.
 func TestAssumeRoleDeny(t *testing.T) {
 	const second, partner = account + "role/team/second", "arn:aws:iam::111122223333:role/partner"
+	named := statements(`[{"Effect":"Allow","Action":["sts:AssumeRole","iam:ListUsers"],"Resource":["` + openRole + `","` + partner + `"]}]`)
+	onlyNamed := statements(`[{"Effect":"Allow","Action":"sts:AssumeRole","Resource":["` + openRole + `","` + partner + `"]}]`)
 	wildcard := statements(`[{"Effect":"Allow","Action":"sts:*","Resource":"*"}]`)
 	for _, c := range []struct {
 		name, principal string
@@ -54,14 +56,17 @@ func TestAssumeRoleDeny(t *testing.T) {
 		{"wildcard", user, setPolicy(wildcard), []string{openRole}},
 		{"AWS-managed", user, slices.Concat(q(`INSERT INTO iam_policy VALUES ('arn:aws:iam::aws:policy/Sts', 'Sts', ?)`, wildcard),
 			q(`UPDATE iam_user SET attached_policy_arns = '["arn:aws:iam::aws:policy/Sts"]' WHERE arn = ?`, user)), []string{openRole}},
+		{"named, on two roles", user, setPolicy(named), []string{openRole}},
+		{"named, and nothing else", user, setPolicy(onlyNamed), []string{openRole}},
+		{"named, in a group's policy", user, addGroup(inlineJSON("keys", named), nil), []string{openRole}},
 		{"two open roles", user, slices.Concat(setPolicy(wildcard), anyone(second, "second")), []string{openRole, second}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			db := snapshot(t, c.edits)
 			fix := fixed(t, db, c.principal, assume)
-			if len(fix.Commands) != 1 {
-				t.Fatalf("want one deny: %q", fix.Commands)
+			if len(fix.Commands) != 1 || len(fix.Affects) != 0 {
+				t.Fatalf("want one deny, which changes nobody else: %q, %q", fix.Commands, fix.Affects)
 			}
 			w, err := words(fix.Commands[0])
 			if err != nil {

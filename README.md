@@ -36,9 +36,10 @@ blocks that action in every policy that grants it:
   or deleted if nothing is left.
 - A wildcard that matches the action, a `NotAction`, an AWS-managed policy or a
   role's trust policy: a new inline policy on the principal that denies only
-  that action. A deny of `sts:AssumeRole` covers only the roles the finding is
-  about, so the principal can still assume any other role it could before. A deny
-  of any other action covers every resource. A trust policy is never edited.
+  that action, on every resource. A trust policy is never edited.
+- `sts:AssumeRole`, however it is granted: always a deny, on only the roles the
+  finding is about. No policy that allows it is edited, so the principal can
+  still assume any other role it could before.
 
 ## Use
 
