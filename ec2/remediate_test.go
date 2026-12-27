@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -16,6 +17,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/sufield/stave/pkg/stave"
 	tec2 "github.com/sufield/transform/ec2"
@@ -160,7 +162,18 @@ func captured(t *testing.T, db *sql.DB) string {
 	return string(b)
 }
 
-// says maps each warning to a phrase only it has.
+// short checks one short field: not empty, within its limit (0 for none), no ARN or control ID.
+func short(t *testing.T, field, text string, limit int) {
+	t.Helper()
+	if n := utf8.RuneCountInString(text); n == 0 || limit > 0 && n > limit {
+		t.Errorf("%s has %d characters, want 1 to %d: %q", field, n, limit, text)
+	}
+	if strings.Contains(text, "arn:") || strings.Contains(text, "CTL.") {
+		t.Errorf("%s has an ARN or a control ID: %q", field, text)
+	}
+}
+
+// says maps each warning in Details to a phrase only it has.
 var says = map[string]string{
 	"W1": "MetadataNoToken", "W2": "hop limit", "W3": "Auto Scaling group", "W4": "already stolen", "W5": "take a new snapshot",
 }
@@ -210,26 +223,74 @@ func TestFix(t *testing.T) {
 					t.Errorf("command\n got %q\nwant %q", got, want)
 				}
 			}
+			short(t, "Problem", fix.Problem, 60)
+			short(t, "Why", fix.Why, 120)
+			role := path.Base(c.instance.profile)
+			if c.instance.profile == "" {
+				role = ""
+			}
+			if fix.Role != role {
+				t.Errorf("role %q, want %q", fix.Role, role)
+			}
+			for _, text := range []string{fix.Problem, fix.Why} {
+				if strings.Contains(strings.ToLower(text), "no role keys to steal today") != (role == "") {
+					t.Errorf("role %q, but it says %q", role, text)
+				}
+			}
+			if strings.Contains(fix.Why, "anyone on the internet") != (c.instance.ip != "") {
+				t.Errorf("public IP %q, but Why is %q", c.instance.ip, fix.Why)
+			}
+			// Before is W1 and W2; every other warning is a note
+			steps := []string{"every Sum is 0"}
+			if strings.Contains(c.warnings, "W2") {
+				steps = append(steps, "containers")
+			}
+			if len(fix.Before) != len(steps) {
+				t.Fatalf("Before is %q, want %d steps", fix.Before, len(steps))
+			}
+			for i, s := range fix.Before {
+				short(t, "Before", s.Text, 0)
+				if !strings.Contains(s.Text, steps[i]) || !strings.Contains(s.Text, "Go if") ||
+					strings.Contains(s.Command, "arn:") || strings.Contains(s.Command, "CTL.") {
+					t.Errorf("Before step %d is %q, want %q and what means go", i, s, steps[i])
+				}
+			}
+			notes := []string{"Auto Scaling group", "stolen keys", "Made from a snapshot taken at 2026-12-26T00:00:00Z.", "Take a new one if this server has changed since."}
+			if role == "" {
+				notes = slices.Delete(notes, 1, 2)
+			}
+			if len(fix.Notes) != len(notes) {
+				t.Fatalf("Notes are %q, want %q", fix.Notes, notes)
+			}
+			for i, n := range fix.Notes {
+				short(t, "Notes", n, 80)
+				if !strings.Contains(n, notes[i]) {
+					t.Errorf("note %d is %q, want %q", i, n, notes[i])
+				}
+			}
+
+			paragraphs := strings.Split(fix.Details, "\n\n") // the summary, then the warnings
+			summary, warnings := paragraphs[0], paragraphs[1:]
 			for _, p := range c.summary {
-				if !strings.Contains(fix.Summary, p) {
-					t.Errorf("summary has no %q: %s", p, fix.Summary)
+				if !strings.Contains(summary, p) {
+					t.Errorf("summary has no %q: %s", p, summary)
 				}
 			}
 			for _, p := range c.not {
-				if strings.Contains(fix.Summary, p) {
-					t.Errorf("summary has %q: %s", p, fix.Summary)
+				if strings.Contains(summary, p) {
+					t.Errorf("summary has %q: %s", p, summary)
 				}
 			}
 			var got []string
-			for _, w := range fix.Warnings {
+			for _, w := range warnings {
 				for id, phrase := range says {
 					if strings.Contains(w, phrase) {
 						got = append(got, id)
 					}
 				}
 			}
-			if strings.Join(got, " ") != c.warnings || len(got) != len(fix.Warnings) {
-				t.Errorf("warnings %v, want %s: %q", got, c.warnings, fix.Warnings)
+			if strings.Join(got, " ") != c.warnings || len(got) != len(warnings) {
+				t.Errorf("warnings %v, want %s: %q", got, c.warnings, warnings)
 			}
 
 			// on a copy: before, after the fix, after Undo
@@ -266,15 +327,19 @@ func show(f Fix) string {
 	return b.String()
 }
 
-// The commands inside the warnings are for this instance and region, and the
-// metric is read over the 14 days before the snapshot.
-func TestWarningCommands(t *testing.T) {
+// The commands are exactly these. Those inside Details are for this instance
+// and region, and the metric is read over the 14 days before the snapshot.
+func TestCommands(t *testing.T) {
 	fix, err := Remediate(t.Context(), snapshot(t, exposed), exposed.arn(), imds)
 	if err != nil {
 		t.Fatal(err)
 	}
+	const modify = "aws ec2 modify-instance-metadata-options --region us-east-1 --instance-id i-0a1 --http-tokens "
+	if !slices.Equal(fix.Commands, []string{modify + "required"}) || !slices.Equal(fix.Undo, []string{modify + "optional"}) {
+		t.Errorf("commands %q, undo %q", fix.Commands, fix.Undo)
+	}
 	var got [][]string
-	for _, m := range regexp.MustCompile("`(aws [^`]*)`").FindAllStringSubmatch(strings.Join(fix.Warnings, "\n"), -1) {
+	for _, m := range regexp.MustCompile("`(aws [^`]*)`").FindAllStringSubmatch(fix.Details, -1) {
 		got = append(got, args(t, m[1]))
 	}
 	want := [][]string{
@@ -286,8 +351,31 @@ func TestWarningCommands(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got\n%q\nwant\n%q", got, want)
 	}
-	if last := fix.Warnings[len(fix.Warnings)-1]; !strings.Contains(last, "2026-12-26T00:00:00Z") {
-		t.Errorf("no capture time in %q", last)
+	// the same checks as steps; a missing hop limit is looked up, a known one isn't
+	missing := with(exposed, func(i *inst) { i.metadata = options("optional", "enabled", 0) })
+	one := with(exposed, func(i *inst) { i.metadata = options("optional", "enabled", 1) })
+	for _, c := range []struct {
+		instance inst
+		want     [][]string
+	}{{exposed, want[:1]}, {missing, want}, {one, [][]string{want[0], nil}}} {
+		fix, err := Remediate(t.Context(), snapshot(t, c.instance), c.instance.arn(), imds)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got [][]string
+		for _, s := range fix.Before {
+			if s.Command == "" {
+				got = append(got, nil)
+			} else {
+				got = append(got, args(t, s.Command))
+			}
+		}
+		if !reflect.DeepEqual(got, c.want) {
+			t.Errorf("Before commands\n got %q\nwant %q", got, c.want)
+		}
+	}
+	if !strings.Contains(fix.Details, "2026-12-26T00:00:00Z. Check") {
+		t.Errorf("no capture time in %q", fix.Details)
 	}
 }
 
@@ -295,15 +383,16 @@ func TestNoFix(t *testing.T) {
 	for _, c := range []struct {
 		name, control string
 		instance      inst
-		want          []string
+		text          string
+		details       []string // phrases it has
 	}{
-		{"tokens required", imds, with(exposed, func(i *inst) { i.metadata = options("required", "enabled", 2) }), []string{"i-0a1", "already requires tokens"}},
-		{"endpoint disabled", imds, with(exposed, func(i *inst) { i.metadata = options("optional", "disabled", 2) }), []string{"i-0a1", "turned off"}},
-		{"terminated", imds, with(exposed, func(i *inst) { i.state = "terminated" }), []string{"i-0a1", "is terminated"}},
-		{"shutting down", imds, with(exposed, func(i *inst) { i.state = "shutting-down" }), []string{"i-0a1", "is shutting-down"}},
-		{"not in the snapshot", imds, inst{id: "i-0f9"}, []string{"i-0f9", "not in the snapshot"}},
-		{"public IP", public, exposed, []string{"i-0a1", "need a public address", "offline", "a person has to decide", "IMDSv2", "until the address is removed"}},
-		{"unknown control", "CTL.EC2.NOPE.001", exposed, []string{"CTL.EC2.NOPE.001"}},
+		{"tokens required", imds, with(exposed, func(i *inst) { i.metadata = options("required", "enabled", 2) }), "Nothing to do: this server already requires a token", []string{"i-0a1", "already requires tokens"}},
+		{"endpoint disabled", imds, with(exposed, func(i *inst) { i.metadata = options("optional", "disabled", 2) }), "Nothing to do: this server's metadata service is off", []string{"i-0a1", "turned off"}},
+		{"terminated", imds, with(exposed, func(i *inst) { i.state = "terminated" }), "Nothing to do: this server is deleted or being deleted", []string{"i-0a1", "is terminated"}},
+		{"shutting down", imds, with(exposed, func(i *inst) { i.state = "shutting-down" }), "Nothing to do: this server is deleted or being deleted", []string{"i-0a1", "is shutting-down"}},
+		{"not in the snapshot", imds, inst{id: "i-0f9"}, "Take a new snapshot: this server is not in this one", []string{"i-0f9", "not in the snapshot"}},
+		{"public IP", public, exposed, "Decide whether this server needs a public IP", []string{"i-0a1", "need a public address", "offline", "a person has to decide", "IMDSv2", "until the address is removed"}},
+		{"unknown control", "CTL.EC2.NOPE.001", exposed, "Fix this one by hand: there is no ready fix for it", []string{"CTL.EC2.NOPE.001"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			rows := []inst{plain}
@@ -314,10 +403,18 @@ func TestNoFix(t *testing.T) {
 			if !errors.Is(err, ErrNoFix) || !reflect.DeepEqual(fix, Fix{}) {
 				t.Fatalf("want ErrNoFix alone, got %+v, %v", fix, err)
 			}
-			t.Log(err)
-			for _, w := range c.want {
-				if !strings.Contains(err.Error(), w) {
-					t.Errorf("no %q in: %v", w, err)
+			var no *NoFixError
+			if !errors.As(err, &no) {
+				t.Fatalf("got a %T, want a *NoFixError", err)
+			}
+			t.Logf("%s\n%s", err, no.Details)
+			short(t, "the message", err.Error(), 60)
+			if err.Error() != c.text {
+				t.Errorf("got %q, want %q", err, c.text)
+			}
+			for _, w := range c.details {
+				if !strings.Contains(no.Details, w) {
+					t.Errorf("no %q in: %s", w, no.Details)
 				}
 			}
 		})

@@ -98,46 +98,44 @@ policy keeps at most 5. The fix warns you when it does this.
 the snapshot of `transform/ec2`.
 
 ```go
-fix, err := ec2.Remediate(ctx, db, instanceARN, "CTL.EC2.IMDSV2.001") // errors.Is(err, ec2.ErrNoFix): the message says why
+fix, err := ec2.Remediate(ctx, db, instanceARN, "CTL.EC2.IMDSV2.001") // errors.Is(err, ec2.ErrNoFix): the message says what to do instead
 ```
 
 It has a fix for one control, `CTL.EC2.IMDSV2.001`: the instance still gives out
-its role's keys without a token (IMDSv1). For a public instance with a role:
+its role's keys without a token (IMDSv1). Its `Fix` has short fields to act on,
+and `Details` with the full explanation. For a public instance with a role:
 
 ```
-Summary:  Instance i-0a1 in us-east-1 has a metadata service: a local address where
-          software on the instance gets its settings and, if it has a role, that role's
-          keys. Today it answers requests that carry no token (IMDSv1). A flaw in
-          software on the instance could let an attacker read the keys of the role in
-          its instance profile, web, and act as that role. The instance also has a
-          public IP, so anyone on the internet may be able to reach it. This fix makes
-          it require a token (IMDSv2), which an attacker using such a flaw usually
-          can't get.
+Problem:  An attacker could steal the keys of this server's role
+Why:      It hands out role keys without a token. A software flaw could leak them to
+          anyone on the internet.
+Role:     web
+Before:   1. Check whether software on this server still asks for its settings or keys
+          without a token. Go if every Sum is 0. If any is above 0, update that software
+          first, or it will stop getting them. An empty answer is not a go: the server
+          may have been off.
+          aws cloudwatch get-metric-statistics --region us-east-1 --namespace AWS/EC2 --metric-name MetadataNoToken --dimensions Name=InstanceId,Value=i-0a1 --start-time 2026-12-12T00:00:00Z --end-time 2026-12-26T00:00:00Z --period 86400 --statistics Sum
 Commands: aws ec2 modify-instance-metadata-options --region us-east-1 --instance-id i-0a1 --http-tokens required
 Undo:     aws ec2 modify-instance-metadata-options --region us-east-1 --instance-id i-0a1 --http-tokens optional
 Affects:  (none)
-Warnings: Software on this instance that still uses IMDSv1 will stop getting answers
-          from the metadata service: its region, instance ID and other settings, and any
-          role credentials. See its use of IMDSv1 in the 14 days before the snapshot with
-          `aws cloudwatch get-metric-statistics ...`: if any total (Sum) is above 0,
-          update that software first. An empty answer is not proof: the instance may
-          have been stopped.
-          If an Auto Scaling group or launch template created this instance, change it
-          there too, or the next instance will have the same problem. The account's
-          default for new instances is also a separate setting.
-          This doesn't cancel keys that were already stolen. If you suspect that, review
-          how the role was used.
-          This fix was made from the snapshot captured at 2026-12-26T00:00:00Z. Check the
-          current setting with `aws ec2 describe-instances ...`: if it has changed since
-          then, take a new snapshot instead of running this fix.
+Notes:    If an Auto Scaling group or launch template made this server, fix it there too.
+          This doesn't cancel stolen keys. If you suspect theft, check the role's use.
+          Made from a snapshot taken at 2026-12-26T00:00:00Z.
+          Take a new one if this server has changed since.
+Details:  Instance i-0a1 in us-east-1 has a metadata service: a local address where ...
 ```
+
+With no safe command, the error is a `*ec2.NoFixError`: its message is one short
+sentence, such as "Decide whether this server needs a public IP", and its
+`Details` field has the full reason.
 
 What it doesn't do:
 
 - It has no command for a public IP (`CTL.EC2.PUBLIC.001`). Some instances need
   one, so a person has to decide. That finding stays until the address is removed.
 - It never turns the metadata service on or off, and never changes the hop limit.
-  It warns when the hop limit may stop containers from getting credentials.
+  It adds a check to `Before` when the hop limit may stop containers from getting
+  credentials.
 - It doesn't change launch templates, Auto Scaling groups or the account's
   default for new instances.
 - It doesn't cover security groups, EBS, user data or IPv6.

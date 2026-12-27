@@ -6,7 +6,8 @@
 -- The instance to fix. Whether it has a public IP is transform's answer.
 CREATE TEMP VIEW instance AS
 SELECT e.arn, e.instance_id AS id, e.region, e.state,
-       substr(e.instance_profile_arn, instr(e.instance_profile_arn, '/') + 1) AS profile, -- its name, after any path
+       substr(e.instance_profile_arn, instr(e.instance_profile_arn, '/') + 1) AS profile, -- everything after the first /
+       coalesce(replace(e.instance_profile_arn, rtrim(e.instance_profile_arn, replace(e.instance_profile_arn, '/', '')), ''), '') AS role, -- after the last /: the name alone
        e.metadata_options ->> 'HttpTokens' AS tokens,
        e.metadata_options ->> 'HttpEndpoint' AS endpoint,
        e.metadata_options ->> 'HttpPutResponseHopLimit' AS hop_limit,
@@ -15,8 +16,8 @@ SELECT e.arn, e.instance_id AS id, e.region, e.state,
 FROM input i JOIN ec2_instance e ON e.arn = i.instance;
 
 -- Why there is no fix, the first reason that holds; no row if there is a fix.
-CREATE TEMP VIEW problem AS
-SELECT printf(m.text, iif(r.name = 'unknown control', r.control, r.instance), r.state) AS text
+CREATE TEMP VIEW no_fix AS
+SELECT s.text AS short, printf(m.text, iif(r.name = 'unknown control', r.control, r.instance), r.state) AS text
 FROM (SELECT i.control, i.instance, e.state,
              CASE WHEN i.control NOT IN ('CTL.EC2.IMDSV2.001', 'CTL.EC2.PUBLIC.001') THEN 'unknown control'
                   WHEN e.arn IS NULL THEN 'not in snapshot'
@@ -25,7 +26,7 @@ FROM (SELECT i.control, i.instance, e.state,
                   WHEN e.tokens = 'required' THEN 'tokens required'
                   WHEN e.endpoint = 'disabled' THEN 'endpoint disabled' END AS name
       FROM input i LEFT JOIN instance e) r
-JOIN message m ON m.name = r.name;
+JOIN message m ON m.name = r.name JOIN short s ON s.name = r.name;
 
 -- Every command line, each word quoted for bash and zsh here and nowhere else.
 CREATE TEMP VIEW shell AS
@@ -46,29 +47,41 @@ SELECT printf(m.text, e.id, e.region,
               iif(e.has_public_ip, (SELECT text FROM message WHERE name = 'public'), '')) AS text
 FROM message m, instance e WHERE m.name = 'summary';
 
--- What to check before running, in order of n.
+-- What to know, in order of n: a check to do before running, or a note.
 CREATE TEMP VIEW warning AS
-SELECT 1 AS n, printf(m.text, c.line) AS text
+SELECT 1 AS n, 'before' AS kind, m.name, printf(m.text, c.line) AS text, c.line AS command
 FROM message m, shell c WHERE m.name = 'old software' AND c.name = 'recent use'
+UNION ALL -- before, not a note: it can break containers
+SELECT 2, 'before', m.name, m.text, iif(e.hop_limit IS NULL, c.line, '')
+FROM message m, instance e, shell c
+WHERE m.name = CASE WHEN e.hop_limit IS NULL THEN 'hop limit missing' WHEN e.hop_limit = 1 THEN 'hop limit 1' END AND c.name = 'show'
 UNION ALL
-SELECT 2, m.text FROM message m, instance e
-WHERE m.name = CASE WHEN e.hop_limit IS NULL THEN 'hop limit missing' WHEN e.hop_limit = 1 THEN 'hop limit 1' END
+SELECT 3, 'note', name, text, '' FROM message WHERE name = 'template'
 UNION ALL
-SELECT 3, text FROM message WHERE name = 'template'
+SELECT 4, 'note', m.name, m.text, '' FROM message m, instance e WHERE m.name = 'stolen keys' AND e.profile <> ''
 UNION ALL
-SELECT 4, m.text FROM message m, instance e WHERE m.name = 'stolen keys' AND e.profile <> ''
-UNION ALL
-SELECT 5, printf(m.text, i.captured_at, c.line)
+SELECT 5, 'note', m.name, printf(m.text, i.captured_at, c.line), ''
 FROM message m, input i, shell c WHERE m.name = 'stale' AND c.name = 'show';
 
--- The final rows, in order: the reason there is no fix, or the fix.
+-- The final rows, in order: the reason there is no fix, or the fix. command is
+-- the command of a check, if it has one.
 CREATE TEMP VIEW answer AS
-SELECT kind, text FROM (
-  SELECT 1 AS part, 0 AS n, 'no fix' AS kind, text FROM problem
+SELECT kind, text, command FROM (
+  SELECT 1 AS part, 0 AS n, 'no fix' AS kind, short AS text, '' AS command FROM no_fix
+  UNION ALL SELECT 2, 0, 'details', text, '' FROM no_fix
   UNION ALL
   SELECT * FROM (
-    SELECT 2, 0, 'summary', text FROM summary
-    UNION ALL SELECT 3, 0, name, line FROM shell WHERE name IN ('command', 'undo')
-    UNION ALL SELECT 4, n, 'warning', text FROM warning)
-  WHERE NOT EXISTS (SELECT 1 FROM problem))
+    SELECT 3, 0, 'problem', s.text, '' FROM short s, instance e
+    WHERE s.name = iif(e.role <> '', 'problem, role', 'problem, no role')
+    UNION ALL
+    SELECT 4, 0, 'why', printf(s.text, r.text), '' FROM short s, short r, instance e
+    WHERE s.name = iif(e.role <> '', 'why, role', 'why, no role') AND r.name = iif(e.has_public_ip, 'public', 'private')
+    UNION ALL SELECT 5, 0, 'role', role, '' FROM instance
+    UNION ALL SELECT 6, 0, name, line, '' FROM shell WHERE name IN ('command', 'undo')
+    UNION ALL
+    SELECT 7, w.n * 100 + s.rowid, w.kind, printf(s.text, i.captured_at), w.command
+    FROM warning w JOIN short s ON s.name = w.name, input i
+    UNION ALL
+    SELECT 8, 0, 'details', summary.text || char(10, 10) || (SELECT group_concat(text, char(10, 10) ORDER BY n) FROM warning), '' FROM summary)
+  WHERE NOT EXISTS (SELECT 1 FROM no_fix))
 ORDER BY part, n;
