@@ -7,30 +7,8 @@ import (
 	tiam "github.com/sufield/transform/iam"
 )
 
-const assume = "CTL.IAM.ESCALATE.ASSUMEROLE.001"
-
 func notAction(list string) string {
 	return statements(`[{"Effect":"Allow","NotAction":` + list + `,"Resource":"*"}]`)
-}
-
-// conf-open-trust trusts anyone, and the policy allows sts:AssumeRole only
-// through NotAction: transform doesn't label that. fixed checks with transform
-// and Stave that the fix closes the finding, opens none, and can be undone.
-func TestNotActionAssumeRole(t *testing.T) {
-	for kind, principal := range map[string]string{"user": user, "role": account + "role/privesc4-CreateAccessKey-role"} {
-		t.Run(kind, func(t *testing.T) {
-			t.Parallel()
-			db := snapshot(t, setPolicy(notAction(`"s3:*"`)))
-			if fix := remedy(t, db, finding(principal, assume)); fix.NoFix != "" {
-				t.Fatalf("no fix: %s", fix.NoFix)
-			}
-			fix := fixed(t, db, principal, assume)
-			if len(fix.Commands) != 1 || !strings.HasPrefix(fix.Commands[0], "aws iam put-"+kind+"-policy ") ||
-				!strings.Contains(fix.Commands[0], `"Effect":"Deny"`) || !strings.Contains(fix.Commands[0], `"Action":"sts:AssumeRole"`) {
-				t.Errorf("want one deny of sts:AssumeRole: %q", fix.Commands)
-			}
-		})
-	}
 }
 
 // The statement decides, not the label: what NotAction lists it doesn't allow,

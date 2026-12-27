@@ -111,12 +111,14 @@ SELECT g.n, g.action, g.policy, g.targets, s.position,
 FROM saved_blocked_grant g LEFT JOIN source s ON s.n = g.n;
 CREATE TEMP TABLE saved_remedy AS SELECT * FROM remedy;
 
--- What to deny each action on: the roles whose trust opened it, or * if any other grant needs a deny.
+-- What to deny each action on: sts:AssumeRole on the roles the finding is about, any other action on *. A grant
+-- that names no role needs * too.
 CREATE TEMP VIEW denied AS
-SELECT action, '*' AS resource FROM saved_remedy WHERE remedy = 'deny'
-UNION
-SELECT r.action, t.value FROM saved_remedy r, json_each(r.targets) t
-WHERE r.remedy = 'deny on roles' AND r.action NOT IN (SELECT action FROM saved_remedy WHERE remedy = 'deny');
+WITH wanted AS (SELECT r.action, coalesce(t.value, '*') AS resource
+                FROM saved_remedy r LEFT JOIN json_each(r.targets) t ON r.remedy = 'deny on roles' OR lower(r.action) = 'sts:assumerole'
+                WHERE r.remedy IN ('deny', 'deny on roles'))
+SELECT DISTINCT action, resource FROM wanted
+WHERE resource = '*' OR action NOT IN (SELECT action FROM wanted WHERE resource = '*');
 
 -- One Deny statement per action, and the same in words.
 CREATE TEMP VIEW deny_statement AS

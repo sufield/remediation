@@ -70,7 +70,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -80,7 +80,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case 5 versions: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -850,7 +850,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -860,7 +860,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case AWS-managed: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -1593,7 +1593,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -1603,7 +1603,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "Role privesc4-CreateAccessKey-role could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -2273,7 +2273,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -2283,7 +2283,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -2995,7 +2995,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -3005,7 +3005,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User privesc4-CreateAccessKey-user could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User privesc4-CreateAccessKey-user could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case NotAction: arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -3945,7 +3945,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -3955,7 +3955,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case PassRole to three services: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -4906,7 +4906,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -4916,7 +4916,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case Sid once: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -5666,7 +5666,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -5676,7 +5676,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case Sid twice: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -6457,7 +6457,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -6467,7 +6467,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case deny and edit: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -7522,7 +7522,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -7532,7 +7532,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case deny name taken twice: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -8602,7 +8602,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -8612,7 +8612,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case detach from user and group: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -9386,7 +9386,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -9396,7 +9396,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this role's access has changed since."
    ],
-   "Details": "Role privesc4-CreateAccessKey-role could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "Role privesc4-CreateAccessKey-role could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case everything: arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -9972,7 +9972,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -9982,7 +9982,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case everything: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -10694,7 +10694,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -10704,7 +10704,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User privesc4-CreateAccessKey-user could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User privesc4-CreateAccessKey-user could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case everything: arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -11380,7 +11380,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -11390,7 +11390,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case five versions, old default: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -12160,7 +12160,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -12170,7 +12170,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case group inline edit: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -12969,7 +12969,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -12979,7 +12979,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case group inline policy: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -13791,7 +13791,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -13801,7 +13801,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case group managed policy: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -14854,7 +14854,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -14864,7 +14864,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case iam:*: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -15933,7 +15933,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -15943,7 +15943,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case inline user policy: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -16713,7 +16713,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -16723,7 +16723,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case lower case: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -17489,7 +17489,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -17499,7 +17499,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case named twice in two cases: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -18265,7 +18265,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -18275,7 +18275,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case named, and a wildcard that doesn't match: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -19082,7 +19082,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -19092,7 +19092,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case named, and a wildcard that matches: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -19899,7 +19899,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -19909,7 +19909,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case odd characters and key order: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -20685,7 +20685,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -20695,7 +20695,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case one statement, not a list: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -21460,7 +21460,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -21470,7 +21470,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case question mark: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -22235,7 +22235,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -22245,7 +22245,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case quote and condition: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -23022,7 +23022,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -23032,7 +23032,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case shared policy: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -23832,7 +23832,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -23842,7 +23842,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case stale inline: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -24615,7 +24615,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -24625,7 +24625,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case statement dropped, one left: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -25401,7 +25401,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -25411,7 +25411,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case two actions, two paths: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -26177,7 +26177,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -26187,7 +26187,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "case two policies: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
@@ -28760,7 +28760,7 @@
     }
    ],
    "Commands": [
-    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
+    "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/conf-open-trust\"}],\"Version\":\"2012-10-17\"}'"
    ],
    "Undo": [
     "aws iam delete-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
@@ -28770,7 +28770,7 @@
     "Made from a snapshot taken at 2026-12-26T03:41:42Z.",
     "Take a new one if this user's access has changed since."
    ],
-   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
+   "Details": "User conf-auditor could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role conf-open-trust.\n\nIf arn:aws:iam::000000000000:user/conf-auditor really needs to assume arn:aws:iam::000000000000:role/conf-open-trust, this fix is wrong for it: review that role's own access instead."
   }
  },
  "privesc4-CreateAccessKey: arn:aws:iam::000000000000:user/conf-auditor CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {
