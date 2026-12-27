@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -68,15 +69,20 @@ func withGrants(ctx context.Context, db *sql.DB, grants []tiam.ControlGrant) (st
 	if len(grants) > 0 {
 		f = finding(grants[0].AssetID, grants[0].Control)
 	}
+	fix, err := withFinding(ctx, db, f, grants)
+	return f, fix, err
+}
+
+func withFinding(ctx context.Context, db *sql.DB, f stave.Finding, grants []tiam.ControlGrant) (Fix, error) {
 	meta, err := tiam.CheckSchema(ctx, db)
 	if err != nil {
-		return f, Fix{}, err
+		return Fix{}, err
 	}
 	fixes, err := remediate(ctx, db, []stave.Finding{f}, meta.CapturedAt, grants, stored(db))
 	if err != nil {
-		return f, Fix{}, err
+		return Fix{}, err
 	}
-	return f, fixes[0], nil
+	return fixes[0], nil
 }
 
 // stored is Document for a snapshot transform may refuse: its managed and
@@ -187,8 +193,10 @@ func byHand() map[string][]tiam.ControlGrant {
 }
 
 // outcomes asks about every finding in the 31 databases and every case, in one
-// call for each snapshot, and with the grants made by hand.
-func outcomes(t *testing.T) map[string]outcome {
+// call for each snapshot, and with the grants made by hand. Every ARN is moved
+// to partition, which is how it starts: "arn:aws:" leaves it as it is.
+func outcomes(t *testing.T, partition string) map[string]outcome {
+	there := func(arn string) string { return strings.ReplaceAll(arn, "arn:aws:", partition) }
 	got := map[string]outcome{}
 	var mu sync.Mutex
 	t.Run("ask", func(t *testing.T) { // returns when every parallel subtest has
@@ -196,6 +204,7 @@ func outcomes(t *testing.T) map[string]outcome {
 			t.Run(from, func(t *testing.T) {
 				t.Parallel()
 				db := open(t)
+				move(t, db, partition)
 				findings := evident(t, db)
 				fixes, err := Remediate(t.Context(), db, findings)
 				if err != nil || len(fixes) != len(findings) {
@@ -225,12 +234,74 @@ func outcomes(t *testing.T) map[string]outcome {
 		add("case Sid twice", edited(setPolicy(sidTwice)))
 	})
 	db := snapshot(t)
+	move(t, db, partition)
+	ask := func(db *sql.DB, grants []tiam.ControlGrant) outcome {
+		f := finding(there(user), control)
+		for i := range grants {
+			g := &grants[i]
+			g.AssetID, g.Policy, g.Targets = there(g.AssetID), there(g.Policy), slices.Clone(g.Targets)
+			for j := range g.Targets {
+				g.Targets[j] = there(g.Targets[j])
+			}
+			f = finding(grants[0].AssetID, grants[0].Control)
+		}
+		fix, err := withFinding(t.Context(), db, f, grants)
+		return record(t, f, fix, err)
+	}
 	for name, grants := range byHand() {
-		got["grants "+name] = ask(t, db, grants)
+		got["grants "+name] = ask(db, grants)
 	}
 	db = snapshot(t, setPolicy(keysAnd), q(`UPDATE iam_policy_version SET is_default = 0`)) // transform refuses this one
-	got["grants no default version"] = ask(t, db, byHand()["twice"])
+	move(t, db, partition)
+	got["grants no default version"] = ask(db, byHand()["twice"])
 	return got
+}
+
+// move gives every ARN in the snapshot, also those in policies, another partition.
+func move(t *testing.T, db *sql.DB, partition string) {
+	t.Helper()
+	var all strings.Builder
+	for table, columns := range tiam.Tables {
+		for _, c := range columns {
+			if table != "_snapshot_meta" {
+				fmt.Fprintf(&all, `UPDATE %s SET "%s" = replace("%[2]s", 'arn:aws:', '%s');`, table, c, partition)
+			}
+		}
+	}
+	if _, err := db.Exec(all.String()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// In GovCloud and China every fix is the golden one, but for the partition.
+func TestEveryPartition(t *testing.T) {
+	file, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want map[string]outcome
+	if err := json.Unmarshal(file, &want); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"aws-us-gov", "aws-cn"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			partition := "arn:" + name + ":"
+			got, same := outcomes(t, partition), 0
+			for name, a := range got {
+				j, _ := json.Marshal(a)
+				w, _ := json.Marshal(want[strings.ReplaceAll(name, partition, "arn:aws:")])
+				if bytes.Contains(j, []byte("arn:aws:")) || !bytes.Equal(bytes.ReplaceAll(j, []byte(partition), []byte("arn:aws:")), w) {
+					t.Errorf("%s\n got %s\nwant, but for the partition, %s", name, j, w)
+				} else {
+					same++
+				}
+			}
+			if t.Logf("%s: %d of %d as in golden", name, same, len(want)); len(got) != len(want) {
+				t.Errorf("%d outcomes, want %d", len(got), len(want))
+			}
+		})
+	}
 }
 
 func TestGolden(t *testing.T) {
@@ -238,7 +309,7 @@ func TestGolden(t *testing.T) {
 	e := json.NewEncoder(&b)
 	e.SetEscapeHTML(false)
 	e.SetIndent("", " ")
-	got := outcomes(t)
+	got := outcomes(t, "arn:aws:")
 	for name, a := range got { // the short fields keep to their limits in every answer
 		if a.Fix != nil {
 			checkWording(t, a.Fix.Fix)

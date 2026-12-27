@@ -57,7 +57,7 @@ CREATE TEMP TABLE chosen AS
 SELECT row_number() OVER (ORDER BY b.n, g.n) AS n, b.action, g.policy, g.position, g.targets, g.document,
        g.policy GLOB 'trust:*' AS trust, lower(b.action) = 'sts:assumerole' AS assume,
        g.match = 'named' AND lower(b.action) <> 'sts:assumerole'
-         AND NOT (g.policy GLOB 'trust:*' OR g.policy GLOB 'arn:aws:iam::aws:policy/*') AS edit
+         AND NOT (g.policy GLOB 'trust:*' OR g.policy GLOB 'arn:*:iam::aws:policy/*') AS edit
 FROM blocked b JOIN granted g ON lower(g.action) = lower(b.action);
 
 -- What to deny each action on: sts:AssumeRole on the roles the finding is about, any other action on *. A grant
