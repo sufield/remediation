@@ -87,7 +87,7 @@ func TestNoFixError(t *testing.T) {
 
 func TestPrivesc4(t *testing.T) {
 	fix := labFix(t, "privesc4-CreateAccessKey")
-	if fix.Problem != "This user can take over another user" || fix.Why != "It can create an access key for any user and sign in as them." {
+	if fix.Problem != "This user can take over another user" || fix.Why != "It can create an access key for another user and act as them." {
 		t.Errorf("got %q, %q", fix.Problem, fix.Why)
 	}
 	want := "User privesc4-CreateAccessKey-user could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it."
@@ -118,10 +118,9 @@ func TestStaleManaged(t *testing.T) {
 	if len(fix.Before) != 3 || !strings.Contains(fix.Before[0].Text, "pass a role") || !strings.Contains(fix.Before[2].Text, "the other one in Affects") {
 		t.Fatalf("want checks for the role, the version and Affects: %q", fix.Before)
 	}
-	got, err := words(fix.Before[1].Command)
-	want := []string{"aws", "iam", "list-policies", "--scope", "Local", "--output", "json", "--query", "Policies[?PolicyName=='privesc3-CreateEC2WithExistingInstanceProfile'].DefaultVersionId"}
-	if err != nil || !slices.Equal(got, want) || !strings.Contains(fix.Before[1].Text, "Go if it is still v1.") {
-		t.Errorf("got %q, %q, %v", fix.Before[1].Text, got, err)
+	want := "aws iam get-policy --policy-arn " + account + "policy/privesc3-CreateEC2WithExistingInstanceProfile"
+	if fix.Before[1].Command != want || !strings.Contains(fix.Before[1].Text, "Go if it is still v1.") {
+		t.Errorf("got %q, want %q", fix.Before[1], want)
 	}
 }
 

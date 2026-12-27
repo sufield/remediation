@@ -30,8 +30,8 @@ type Step struct {
 	Command string // the command that checks it, "" if there is none
 }
 
-// Fix is the remedy for one finding. Problem, Why, Before and Notes hold no
-// ARNs, control IDs or policy JSON.
+// Fix is the remedy for one finding. Problem, Why, Notes and the Text of
+// each Before step hold no ARNs, control IDs or policy JSON.
 type Fix struct {
 	Principal string
 	Control   string

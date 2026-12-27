@@ -71,7 +71,7 @@ Before:   1. Check whether this user needs to pass a role to an AWS service. Go 
           doesn't. If it does, limit which role it can pass instead of running this fix.
           2. Check the default version of policy privesc3-CreateEC2WithExistingInstanceProfile.
           Go if it is still v1. If not, take a new snapshot instead of running this fix.
-          aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\''privesc3-CreateEC2WithExistingInstanceProfile'\''].DefaultVersionId'
+          aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc3-CreateEC2WithExistingInstanceProfile
           3. Check the other one in Affects: it may lose the same access. Go if it doesn't
           need it. If it does, give it that access another way first.
 Commands: aws iam create-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc3-CreateEC2WithExistingInstanceProfile --policy-document '{"Statement":[{"Action":["ec2:DescribeInstances","ec2:RunInstances","ec2:CreateKeyPair","ec2:AssociateIamInstanceProfile"],"Effect":"Allow","Resource":"*"}],"Version":"2012-10-17"}' --set-as-default

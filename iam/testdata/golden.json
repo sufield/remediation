@@ -4,15 +4,15 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check whether anyone needs version v2 of policy privesc4-CreateAccessKey: this fix deletes it, and Undo can't bring it back. Go if nobody does, or once you have saved the answer.",
-     "Command": "aws iam get-account-authorization-details --filter LocalManagedPolicy --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].PolicyVersionList[] | [?VersionId=='\\''v2'\\''].Document'"
+     "Command": "aws iam get-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --version-id v2"
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -40,8 +40,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -151,7 +151,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -214,7 +214,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -569,7 +569,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -763,15 +763,15 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check whether anyone needs version v2 of policy privesc4-CreateAccessKey: this fix deletes it, and Undo can't bring it back. Go if nobody does, or once you have saved the answer.",
-     "Command": "aws iam get-account-authorization-details --filter LocalManagedPolicy --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].PolicyVersionList[] | [?VersionId=='\\''v2'\\''].Document'"
+     "Command": "aws iam get-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --version-id v2"
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -800,7 +800,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -820,8 +820,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -931,7 +931,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -994,7 +994,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -1349,7 +1349,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -1543,7 +1543,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -1563,8 +1563,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This role can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This role can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -1633,7 +1633,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This role can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -1675,7 +1675,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -2030,7 +2030,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This role can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -2223,8 +2223,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -2334,7 +2334,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -2397,7 +2397,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -2752,7 +2752,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -2945,8 +2945,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -3036,7 +3036,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -3099,7 +3099,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -3475,7 +3475,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -3719,7 +3719,7 @@
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -3755,7 +3755,7 @@
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -3791,7 +3791,7 @@
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -3827,7 +3827,7 @@
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -3875,8 +3875,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -3986,7 +3986,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -4049,7 +4049,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -4404,7 +4404,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -4648,7 +4648,7 @@
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -4684,7 +4684,7 @@
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -4720,7 +4720,7 @@
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -4756,7 +4756,7 @@
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -4805,11 +4805,11 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -4836,8 +4836,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -4947,7 +4947,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -5010,7 +5010,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -5365,7 +5365,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -5559,11 +5559,11 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -5596,8 +5596,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -5707,7 +5707,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -5770,7 +5770,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -6125,7 +6125,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -6325,7 +6325,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -6387,8 +6387,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -6498,7 +6498,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -6561,7 +6561,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -6916,7 +6916,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7110,7 +7110,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Compare inline policy it's of user privesc4-CreateAccessKey-user with the one in Undo. Go if they say the same. If not, take a new snapshot instead of running this fix.",
@@ -7179,8 +7179,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This role can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This role can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7243,7 +7243,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This role can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7264,7 +7264,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7369,7 +7369,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This role can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7452,8 +7452,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7563,7 +7563,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7626,7 +7626,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7981,7 +7981,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -8174,8 +8174,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -8259,7 +8259,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -8301,7 +8301,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001-3 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -8427,7 +8427,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -8511,7 +8511,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -8532,8 +8532,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -8643,7 +8643,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -8706,7 +8706,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -9061,7 +9061,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -9255,7 +9255,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-reader",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the 2 others in Affects: they may lose the same access. Go if none of them needs it. If one does, give it that access another way first.",
@@ -9285,7 +9285,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the 2 others in Affects: they may lose the same access. Go if none of them needs it. If one does, give it that access another way first.",
@@ -9316,8 +9316,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This role can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This role can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -9406,7 +9406,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This role can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -9427,7 +9427,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -9730,7 +9730,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This role can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -9902,8 +9902,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -10013,7 +10013,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -10076,7 +10076,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -10431,7 +10431,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -10624,8 +10624,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -10735,7 +10735,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -10777,7 +10777,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -11101,7 +11101,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -11274,15 +11274,15 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check whether anyone needs version v9 of policy privesc4-CreateAccessKey: this fix deletes it, and Undo can't bring it back. Go if nobody does, or once you have saved the answer.",
-     "Command": "aws iam get-account-authorization-details --filter LocalManagedPolicy --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].PolicyVersionList[] | [?VersionId=='\\''v9'\\''].Document'"
+     "Command": "aws iam get-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --version-id v9"
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v2. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -11310,8 +11310,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -11421,7 +11421,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -11484,7 +11484,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -11839,7 +11839,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -12033,15 +12033,15 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check whether anyone needs version v9 of policy privesc4-CreateAccessKey: this fix deletes it, and Undo can't bring it back. Go if nobody does, or once you have saved the answer.",
-     "Command": "aws iam get-account-authorization-details --filter LocalManagedPolicy --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].PolicyVersionList[] | [?VersionId=='\\''v9'\\''].Document'"
+     "Command": "aws iam get-policy-version --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey --version-id v9"
     },
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v2. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -12070,7 +12070,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -12090,8 +12090,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -12201,7 +12201,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -12264,7 +12264,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -12619,7 +12619,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -12813,7 +12813,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-reader",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Compare inline policy keys of group keys with the one in Undo. Go if they say the same. If not, take a new snapshot instead of running this fix.",
@@ -12846,7 +12846,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Compare inline policy keys of group keys with the one in Undo. Go if they say the same. If not, take a new snapshot instead of running this fix.",
@@ -12879,7 +12879,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -12899,8 +12899,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -13010,7 +13010,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -13073,7 +13073,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -13428,7 +13428,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -13622,7 +13622,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-reader",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Compare inline policy keys of group keys with the one in Undo. Go if they say the same. If not, take a new snapshot instead of running this fix.",
@@ -13655,7 +13655,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Compare inline policy keys of group keys with the one in Undo. Go if they say the same. If not, take a new snapshot instead of running this fix.",
@@ -13688,11 +13688,11 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the 3 others in Affects: they may lose the same access. Go if none of them needs it. If one does, give it that access another way first.",
@@ -13721,8 +13721,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -13832,7 +13832,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -13895,7 +13895,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14250,7 +14250,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14444,11 +14444,11 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-reader",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the 3 others in Affects: they may lose the same access. Go if none of them needs it. If one does, give it that access another way first.",
@@ -14478,11 +14478,11 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the 3 others in Affects: they may lose the same access. Go if none of them needs it. If one does, give it that access another way first.",
@@ -14511,8 +14511,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This role can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This role can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14575,7 +14575,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This role can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14596,7 +14596,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14701,7 +14701,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This role can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14784,8 +14784,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14895,7 +14895,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -14958,7 +14958,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -15313,7 +15313,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -15506,8 +15506,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -15591,7 +15591,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -15633,7 +15633,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -15759,7 +15759,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -15843,7 +15843,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -15863,8 +15863,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -15974,7 +15974,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -16037,7 +16037,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -16392,7 +16392,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -16586,7 +16586,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Compare inline policy keys of user privesc4-CreateAccessKey-user with the one in Undo. Go if they say the same. If not, take a new snapshot instead of running this fix.",
@@ -16612,11 +16612,11 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -16643,8 +16643,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -16754,7 +16754,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -16817,7 +16817,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -17172,7 +17172,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -17366,11 +17366,11 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -17398,7 +17398,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -17419,8 +17419,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -17530,7 +17530,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -17593,7 +17593,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -17948,7 +17948,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -18142,7 +18142,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-user-policy --user-name privesc4-CreateAccessKey-user --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -18164,11 +18164,11 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -18195,8 +18195,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -18306,7 +18306,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -18369,7 +18369,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -18724,7 +18724,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -18918,11 +18918,11 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -18950,7 +18950,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -19012,8 +19012,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -19123,7 +19123,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -19186,7 +19186,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -19541,7 +19541,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -19735,7 +19735,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -19798,11 +19798,11 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -19829,8 +19829,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -19940,7 +19940,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -20003,7 +20003,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -20358,7 +20358,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -20552,11 +20552,11 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -20584,11 +20584,11 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -20615,8 +20615,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -20726,7 +20726,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -20789,7 +20789,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -21144,7 +21144,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -21338,11 +21338,11 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -21370,7 +21370,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -21390,8 +21390,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -21501,7 +21501,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -21564,7 +21564,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -21919,7 +21919,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -22113,7 +22113,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -22134,11 +22134,11 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -22165,8 +22165,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -22276,7 +22276,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -22339,7 +22339,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -22694,7 +22694,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -22888,11 +22888,11 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -22920,11 +22920,11 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the 2 others in Affects: they may lose the same access. Go if none of them needs it. If one does, give it that access another way first.",
@@ -22952,8 +22952,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -23063,7 +23063,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -23126,7 +23126,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -23481,7 +23481,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -23675,11 +23675,11 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-reader",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the 2 others in Affects: they may lose the same access. Go if none of them needs it. If one does, give it that access another way first.",
@@ -23708,11 +23708,11 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the 2 others in Affects: they may lose the same access. Go if none of them needs it. If one does, give it that access another way first.",
@@ -23741,7 +23741,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -23762,8 +23762,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -23873,7 +23873,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -23936,7 +23936,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -24291,7 +24291,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -24485,7 +24485,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Compare inline policy keys of user privesc4-CreateAccessKey-user with the one in Undo. Go if they say the same. If not, take a new snapshot instead of running this fix.",
@@ -24514,11 +24514,11 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -24545,8 +24545,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -24656,7 +24656,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -24719,7 +24719,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -25074,7 +25074,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -25268,11 +25268,11 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -25304,7 +25304,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -25331,8 +25331,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -25442,7 +25442,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -25505,7 +25505,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -25860,7 +25860,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -26058,7 +26058,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc4-CreateAccessKey. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc4-CreateAccessKey'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -26086,7 +26086,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -26107,8 +26107,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -26218,7 +26218,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -26281,7 +26281,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -26636,7 +26636,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -26830,7 +26830,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": [
     {
      "Text": "Compare inline policy keys of user privesc4-CreateAccessKey-user with the one in Undo. Go if they say the same. If not, take a new snapshot instead of running this fix.",
@@ -26945,7 +26945,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-user-policy --user-name privesc4-CreateAccessKey-user --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -27053,7 +27053,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-CloudFormationUpdateStack. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-CloudFormationUpdateStack'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-CloudFormationUpdateStack"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27085,7 +27085,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-CloudFormationUpdateStack. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-CloudFormationUpdateStack'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-CloudFormationUpdateStack"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27121,7 +27121,7 @@
     },
     {
      "Text": "Check the default version of policy privesc-codeBuildCreateProjectPassRole-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-codeBuildCreateProjectPassRole-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-codeBuildCreateProjectPassRole-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27157,7 +27157,7 @@
     },
     {
      "Text": "Check the default version of policy privesc-codeBuildCreateProjectPassRole-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-codeBuildCreateProjectPassRole-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-codeBuildCreateProjectPassRole-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27189,7 +27189,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-ec2InstanceConnect-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-ec2InstanceConnect-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-ec2InstanceConnect-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27221,7 +27221,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-ec2InstanceConnect-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-ec2InstanceConnect-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-ec2InstanceConnect-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27257,7 +27257,7 @@
     },
     {
      "Text": "Check the default version of policy privesc-sageMakerCreateNotebookPassRole-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-sageMakerCreateNotebookPassRole-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-sageMakerCreateNotebookPassRole-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27289,7 +27289,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-sageMakerCreateNotebookPassRole-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-sageMakerCreateNotebookPassRole-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-sageMakerCreateNotebookPassRole-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27325,7 +27325,7 @@
     },
     {
      "Text": "Check the default version of policy privesc-sageMakerCreateNotebookPassRole-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-sageMakerCreateNotebookPassRole-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-sageMakerCreateNotebookPassRole-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27357,7 +27357,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-sageMakerCreateNotebookPassRole-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-sageMakerCreateNotebookPassRole-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-sageMakerCreateNotebookPassRole-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27389,7 +27389,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-sageMakerCreatePresignedNotebookURL-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-sageMakerCreatePresignedNotebookURL-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-sageMakerCreatePresignedNotebookURL-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27421,7 +27421,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-sageMakerCreatePresignedNotebookURL-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-sageMakerCreatePresignedNotebookURL-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-sageMakerCreatePresignedNotebookURL-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27457,7 +27457,7 @@
     },
     {
      "Text": "Check the default version of policy privesc-sageMakerCreateProcessingJobPassRole-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-sageMakerCreateProcessingJobPassRole-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-sageMakerCreateProcessingJobPassRole-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27493,7 +27493,7 @@
     },
     {
      "Text": "Check the default version of policy privesc-sageMakerCreateProcessingJobPassRole-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-sageMakerCreateProcessingJobPassRole-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-sageMakerCreateProcessingJobPassRole-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27529,7 +27529,7 @@
     },
     {
      "Text": "Check the default version of policy privesc-sageMakerCreateTrainingJobPassRole-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-sageMakerCreateTrainingJobPassRole-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-sageMakerCreateTrainingJobPassRole-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27565,7 +27565,7 @@
     },
     {
      "Text": "Check the default version of policy privesc-sageMakerCreateTrainingJobPassRole-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-sageMakerCreateTrainingJobPassRole-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-sageMakerCreateTrainingJobPassRole-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27597,7 +27597,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-ssmSendCommand-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-ssmSendCommand-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-ssmSendCommand-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27629,7 +27629,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-ssmSendCommand-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-ssmSendCommand-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-ssmSendCommand-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27661,7 +27661,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-ssmStartSession-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-ssmStartSession-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-ssmStartSession-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27693,7 +27693,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc-ssmStartSession-policy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc-ssmStartSession-policy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc-ssmStartSession-policy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -27962,8 +27962,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:role/privesc13-AddUserToGroup-role",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This role can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This role can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc13-AddUserToGroup-role --policy-arn arn:aws:iam::000000000000:policy/privesc13-AddUserToGroup"
@@ -27984,8 +27984,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/privesc13-AddUserToGroup-user",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam detach-user-policy --user-name privesc13-AddUserToGroup-user --policy-arn arn:aws:iam::000000000000:policy/privesc13-AddUserToGroup"
@@ -28011,7 +28011,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc14-UpdatingAssumeRolePolicy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc14-UpdatingAssumeRolePolicy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc14-UpdatingAssumeRolePolicy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28043,7 +28043,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc14-UpdatingAssumeRolePolicy. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc14-UpdatingAssumeRolePolicy'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc14-UpdatingAssumeRolePolicy"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28079,7 +28079,7 @@
     },
     {
      "Text": "Check the default version of policy privesc15-PassExistingRoleToNewLambdaThenInvoke. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc15-PassExistingRoleToNewLambdaThenInvoke'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc15-PassExistingRoleToNewLambdaThenInvoke"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28115,7 +28115,7 @@
     },
     {
      "Text": "Check the default version of policy privesc15-PassExistingRoleToNewLambdaThenInvoke. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc15-PassExistingRoleToNewLambdaThenInvoke'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc15-PassExistingRoleToNewLambdaThenInvoke"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28151,7 +28151,7 @@
     },
     {
      "Text": "Check the default version of policy privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28187,7 +28187,7 @@
     },
     {
      "Text": "Check the default version of policy privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28219,7 +28219,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc17-EditExistingLambdaFunctionWithRole. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc17-EditExistingLambdaFunctionWithRole'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc17-EditExistingLambdaFunctionWithRole"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28251,7 +28251,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc17-EditExistingLambdaFunctionWithRole. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc17-EditExistingLambdaFunctionWithRole'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc17-EditExistingLambdaFunctionWithRole"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28287,7 +28287,7 @@
     },
     {
      "Text": "Check the default version of policy privesc18-PassExistingRoleToNewGlueDevEndpoint. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc18-PassExistingRoleToNewGlueDevEndpoint'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc18-PassExistingRoleToNewGlueDevEndpoint"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28323,7 +28323,7 @@
     },
     {
      "Text": "Check the default version of policy privesc18-PassExistingRoleToNewGlueDevEndpoint. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc18-PassExistingRoleToNewGlueDevEndpoint'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc18-PassExistingRoleToNewGlueDevEndpoint"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28355,7 +28355,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc19-UpdateExistingGlueDevEndpoint. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc19-UpdateExistingGlueDevEndpoint'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc19-UpdateExistingGlueDevEndpoint"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28387,7 +28387,7 @@
    "Before": [
     {
      "Text": "Check the default version of policy privesc19-UpdateExistingGlueDevEndpoint. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc19-UpdateExistingGlueDevEndpoint'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc19-UpdateExistingGlueDevEndpoint"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28467,7 +28467,7 @@
     },
     {
      "Text": "Check the default version of policy privesc20-PassExistingRoleToCloudFormation. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc20-PassExistingRoleToCloudFormation'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc20-PassExistingRoleToCloudFormation"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28503,7 +28503,7 @@
     },
     {
      "Text": "Check the default version of policy privesc20-PassExistingRoleToCloudFormation. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc20-PassExistingRoleToCloudFormation'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc20-PassExistingRoleToCloudFormation"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28539,7 +28539,7 @@
     },
     {
      "Text": "Check the default version of policy privesc21-PassExistingRoleToNewDataPipeline. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc21-PassExistingRoleToNewDataPipeline'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc21-PassExistingRoleToNewDataPipeline"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28575,7 +28575,7 @@
     },
     {
      "Text": "Check the default version of policy privesc21-PassExistingRoleToNewDataPipeline. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc21-PassExistingRoleToNewDataPipeline'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc21-PassExistingRoleToNewDataPipeline"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28611,7 +28611,7 @@
     },
     {
      "Text": "Check the default version of policy privesc3-CreateEC2WithExistingInstanceProfile. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc3-CreateEC2WithExistingInstanceProfile'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc3-CreateEC2WithExistingInstanceProfile"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28647,7 +28647,7 @@
     },
     {
      "Text": "Check the default version of policy privesc3-CreateEC2WithExistingInstanceProfile. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
-     "Command": "aws iam list-policies --scope Local --output json --query 'Policies[?PolicyName=='\\''privesc3-CreateEC2WithExistingInstanceProfile'\\''].DefaultVersionId'"
+     "Command": "aws iam get-policy --policy-arn arn:aws:iam::000000000000:policy/privesc3-CreateEC2WithExistingInstanceProfile"
     },
     {
      "Text": "Check the other one in Affects: it may lose the same access. Go if it doesn't need it. If it does, give it that access another way first.",
@@ -28675,7 +28675,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This role can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-role-policy --role-name privesc4-CreateAccessKey-role --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"
@@ -28696,8 +28696,8 @@
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ADDUSERTOGROUP.001",
-   "Problem": "This user can put a user in a stronger group",
-   "Why": "It can add a user it controls to a group with more access, and so get that access.",
+   "Problem": "This user can join a stronger group",
+   "Why": "It can add itself to a group with more access.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ADDUSERTOGROUP.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AddUserToGroup\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -28807,7 +28807,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can make another user stronger and act as them",
-   "Why": "It can attach any policy to another user, then create an access key to sign in as them.",
+   "Why": "It can attach any policy to another user, then create an access key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:AttachUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -28870,7 +28870,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CREATEACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:CreateAccessKey\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -29225,7 +29225,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001",
    "Problem": "This user can write another user's access and act as them",
-   "Why": "It can write a policy that gives another user full access, then create a key to sign in as them.",
+   "Why": "It can write a policy that gives another user full access, then create a key to act as them.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001 --policy-document '{\"Statement\":[{\"Action\":\"iam:PutUserPolicy\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -29419,7 +29419,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CREATEACCESSKEY.001",
    "Problem": "This user can take over another user",
-   "Why": "It can create an access key for any user and sign in as them.",
+   "Why": "It can create an access key for another user and act as them.",
    "Before": null,
    "Commands": [
     "aws iam detach-user-policy --user-name privesc4-CreateAccessKey-user --policy-arn arn:aws:iam::000000000000:policy/privesc4-CreateAccessKey"

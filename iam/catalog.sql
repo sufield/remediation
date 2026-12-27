@@ -10,7 +10,7 @@ CREATE TEMP TABLE control_text (control TEXT PRIMARY KEY, could TEXT NOT NULL, p
 INSERT INTO control_text VALUES
   ('CTL.IAM.ESCALATE.CREATEACCESSKEY.001', 'create an access key for another user and act as them',
    'This %s can take over another user',
-   'It can create an access key for any user and sign in as them.'),
+   'It can create an access key for another user and act as them.'),
   ('CTL.IAM.ESCALATE.CREATELOGINPROFILE.001', 'set a console password for another user and sign in as them',
    'This %s can set a first password for another user',
    'It can give a console password to a user who has none, and sign in as them.'),
@@ -28,7 +28,7 @@ INSERT INTO control_text VALUES
    'No condition limits which policy it can attach to itself, so it can pick one with full access.'),
   ('CTL.IAM.ESCALATE.ATTACHUSERPOLICY.ACCESSKEY.001', 'attach a policy to another user and create an access key to act as them',
    'This %s can make another user stronger and act as them',
-   'It can attach any policy to another user, then create an access key to sign in as them.'),
+   'It can attach any policy to another user, then create an access key to act as them.'),
   ('CTL.IAM.ESCALATE.ATTACHGROUPPOLICY.001', 'attach any policy to a group it is in, and so get that policy''s access',
    'This %s can add any policy to its own group',
    'It can attach a policy with full access to a group it is in, and get that access as a member.'),
@@ -49,7 +49,7 @@ INSERT INTO control_text VALUES
    'No condition limits the policy it can write on a user, so it can allow that user anything.'),
   ('CTL.IAM.ESCALATE.PUTUSERPOLICY.ACCESSKEY.001', 'write an inline policy on another user and create an access key to act as them',
    'This %s can write another user''s access and act as them',
-   'It can write a policy that gives another user full access, then create a key to sign in as them.'),
+   'It can write a policy that gives another user full access, then create a key to act as them.'),
   ('CTL.IAM.ESCALATE.PUTGROUPPOLICY.001', 'write an inline policy on a group it is in, and so get that policy''s access',
    'This %s can write the permissions of its own group',
    'It can write a policy that allows anything on a group it is in, and get that access as a member.'),
@@ -63,8 +63,8 @@ INSERT INTO control_text VALUES
    'This %s can write any access for a role, with no limit',
    'No condition limits the policy it can write on a role, so it can allow that role anything.'),
   ('CTL.IAM.ESCALATE.ADDUSERTOGROUP.001', 'add itself to a group with more access',
-   'This %s can put a user in a stronger group',
-   'It can add a user it controls to a group with more access, and so get that access.'),
+   'This %s can join a stronger group',
+   'It can add itself to a group with more access.'),
   ('CTL.IAM.ESCALATE.UPDATETRUST.001', 'change who may assume a role, and then assume it',
    'This %s can let itself into another role',
    'It can change who may use a role, add itself, and then use all of that role''s access.'),
@@ -186,22 +186,13 @@ INSERT INTO step_text VALUES
   ('delete version', '',
    'aws iam delete-policy-version --policy-arn %s --version-id %s',
    NULL,
-   NULL,
+   'aws iam get-policy-version --policy-arn %s --version-id %s',
    NULL),
   ('new version', '',
    'aws iam create-policy-version --policy-arn %s --policy-document %s --set-as-default',
    'aws iam set-default-policy-version --policy-arn %s --version-id %s',
    'aws iam get-policy --policy-arn %s',
    'removes %s from policy %s, as a new default version');
-
--- The checks in Before that need a command of their own: show takes an ARN, and
--- Before has none. query's %s are the policy's name and the version to delete.
-CREATE TEMP TABLE check_text (step TEXT PRIMARY KEY, command TEXT NOT NULL, query TEXT NOT NULL);
-INSERT INTO check_text VALUES
-  ('delete version', 'aws iam get-account-authorization-details --filter LocalManagedPolicy --output json --query %s',
-   'Policies[?PolicyName==''%s''].PolicyVersionList[] | [?VersionId==''%s''].Document'),
-  ('new version', 'aws iam list-policies --scope Local --output json --query %s',
-   'Policies[?PolicyName==''%s''].DefaultVersionId');
 
 -- The full text, for Details: the summary, the warnings and the reasons there is no fix.
 CREATE TEMP TABLE message (name TEXT PRIMARY KEY, text TEXT NOT NULL);

@@ -109,7 +109,7 @@ var cases = []struct {
 	{"5 versions", slices.Concat(setPolicy(keysAnd), q(`INSERT INTO iam_policy_version VALUES (?1, 'v2', 0, ?2), (?1, 'v3', 0, ?2), (?1, 'v4', 0, ?2), (?1, 'v5', 0, ?2)`,
 		labPol, `{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"iam:ListUsers","Resource":"*"}]}`)), func(t *testing.T, f Fix) {
 		if len(f.Commands) != 2 || !strings.Contains(f.Commands[0], "delete-policy-version --policy-arn "+labPol+" --version-id v2") ||
-			!strings.Contains(f.Details, "cannot be undone") || !hasStep(f, "needs version v2", "PolicyVersionList") {
+			!strings.Contains(f.Details, "cannot be undone") || !hasStep(f, "needs version v2", "aws iam get-policy-version --policy-arn "+labPol+" --version-id v2") {
 			t.Errorf("want v2 deleted first, with a check: %q %q", f.Commands, f.Before)
 		}
 	}},

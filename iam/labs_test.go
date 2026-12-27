@@ -186,7 +186,6 @@ func checkWording(t *testing.T, fix Fix) {
 			t.Errorf("Before does not say what means go: %q", s.Text)
 		}
 		if s.Command != "" {
-			short(t, "a Before command", s.Command, 0)
 			if w, err := words(s.Command); err != nil || w[0] != "aws" {
 				t.Errorf("not one aws command: %s: %v", s.Command, err)
 			}

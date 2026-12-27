@@ -219,7 +219,7 @@ UNION ALL
 SELECT n + 1, sub, 'detach', kind, json_array(name, policy), json_array(name, policy), NULL, json_array(policy_name, name)
 FROM detach
 UNION ALL
-SELECT e.n + 1, 0, 'delete version', '', json_array(e.policy, s.version_id), NULL, NULL, NULL
+SELECT e.n + 1, 0, 'delete version', '', json_array(e.policy, s.version_id), NULL, json_array(e.policy, s.version_id), NULL
 FROM saved_edited e JOIN spare_version s ON s.policy = e.policy
 UNION ALL
 SELECT e.n + 1, 1, 'new version', '', json_array(e.policy, e.after), json_array(e.policy, v.version_id),
@@ -239,10 +239,7 @@ FROM (SELECT n, sub, use, template,
               FROM json_each(args) w) AS words
       FROM (SELECT s.n, s.sub, 'command' AS use, t.command AS template, s.command AS args FROM saved_step s JOIN step_text t USING (step, kind)
             UNION ALL SELECT s.n, s.sub, 'undo', t.undo, s.undo FROM saved_step s JOIN step_text t USING (step, kind) WHERE s.undo IS NOT NULL
-            UNION ALL SELECT s.n, s.sub, 'show', t.show, s.show FROM saved_step s JOIN step_text t USING (step, kind) WHERE s.show IS NOT NULL
-            UNION ALL
-            SELECT s.n, s.sub, 'check', t.command, json_array(printf(t.query, e.name, s.command ->> 1))
-            FROM saved_step s JOIN check_text t USING (step) JOIN saved_edited e ON e.n + 1 = s.n));
+            UNION ALL SELECT s.n, s.sub, 'show', t.show, s.show FROM saved_step s JOIN step_text t USING (step, kind) WHERE s.show IS NOT NULL));
 
 ------------------------------------------------------ who else is affected
 
@@ -299,12 +296,11 @@ SELECT 0, min(r.n), 'before', m.name, printf(m.text, p.arn, (SELECT group_concat
 FROM message m, principal p, saved_remedy r WHERE m.name = 'assume role' AND r.remedy = 'deny on roles' GROUP BY r.targets
 UNION ALL
 SELECT e.n + 1, 0, 'before', m.name, printf(m.text, e.policy, s.version_id), json_array(s.version_id, e.name), c.line
-FROM message m, saved_edited e JOIN spare_version s ON s.policy = e.policy JOIN shell c ON c.n = e.n + 1 AND c.sub = 0 AND c.use = 'check'
+FROM message m, saved_edited e JOIN spare_version s ON s.policy = e.policy JOIN shell c ON c.n = e.n + 1 AND c.sub = 0 AND c.use = 'show'
 WHERE m.name = 'five versions'
 UNION ALL
-SELECT e.n + 1, 1, 'before', m.name, printf(m.text, v.version_id, e.policy, i.captured_at, c.line), json_array(e.name, v.version_id), k.line
-FROM message m, input i, saved_edited e JOIN version v ON v.policy = e.policy AND v.is_default JOIN shell c ON c.n = e.n + 1 AND c.use = 'show'
-     JOIN shell k ON k.n = c.n AND k.sub = c.sub AND k.use = 'check'
+SELECT e.n + 1, 1, 'before', m.name, printf(m.text, v.version_id, e.policy, i.captured_at, c.line), json_array(e.name, v.version_id), c.line
+FROM message m, input i, saved_edited e JOIN version v ON v.policy = e.policy AND v.is_default JOIN shell c ON c.n = e.n + 1 AND c.sub = 1 AND c.use = 'show'
 WHERE m.name = 'stale version'
 UNION ALL
 SELECT e.n + 1, 1, 'before', m.name, printf(m.text, e.name, e.owner_kind, e.owner, i.captured_at, c.line), json_array(e.name, e.owner_kind, e.owner), c.line
