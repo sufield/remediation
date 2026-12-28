@@ -74,8 +74,8 @@ for _, fix := range fixes {
 
 It reads only `AssetID` and `ControlID` of a finding, and gets `transform`'s
 evidence from the snapshot itself. For EC2 findings, call `ec2.Remediate` with
-the EC2 snapshot in the same way, and for S3 findings `s3.Remediate` with the S3
-snapshot.
+the EC2 snapshot in the same way, for S3 findings `s3.Remediate` with the S3
+snapshot, and for Lambda findings `lambda.Remediate` with the Lambda snapshot.
 
 ## A real fix
 
@@ -116,7 +116,8 @@ there are no fixes at all. If the error is about one finding, it names it.
 - It doesn't prove the fix worked. Take a new snapshot after running the
   commands and check that the finding is gone.
 - It doesn't call AWS, run commands or write files.
-- It covers IAM and, below, two EC2 controls and two S3 controls.
+- It covers IAM and, below, two EC2 controls, two S3 controls and one Lambda
+  control.
 
 Undo can't bring back a policy version the fix deleted to make room: a managed
 policy keeps at most 5. `Before` tells you when it does this.
@@ -220,6 +221,55 @@ What it doesn't do:
 - It doesn't read the policy to look for other accounts: that is a check in
   `Before`.
 - It doesn't cover access points.
+
+## Lambda
+
+`lambda` does the same for Lambda findings. It reads the snapshot of
+`transform/lambda`, and takes the function URLs, and who gets in, from its `URLs`.
+
+```go
+fixes, err := lambda.Remediate(ctx, db, assessment.Findings) // one Fix for each finding, in the same order
+```
+
+It has a fix for one control, `CTL.LAMBDA.URL.AUTH.001`: the function has a URL
+that doesn't ask for a login. It sets `AuthType` to `AWS_IAM` on each URL that has
+`NONE`, the function's own and those of its aliases, with one command and one undo
+for each. For a function with two open URLs:
+
+```
+Problem:  This function has a URL that doesn't ask for a login
+Why:      Anyone on the internet can run this function.
+Before:   1. Check whether a browser, a webhook or another service calls one of these 2
+          URLs without signing its requests. Go if none does. If one does, stop: it will
+          get an error.
+Commands: aws lambda update-function-url-config --region us-east-1 --function-name web --auth-type AWS_IAM
+          aws lambda update-function-url-config --region us-east-1 --function-name web --qualifier prod --auth-type AWS_IAM
+Undo:     aws lambda update-function-url-config --region us-east-1 --function-name web --auth-type NONE
+          aws lambda update-function-url-config --region us-east-1 --function-name web --qualifier prod --auth-type NONE
+Affects:  (none)
+Notes:    After the fix, callers must sign their requests and have permission.
+          The fix doesn't change the policy. It may still let another AWS account in.
+          That can happen if it lets everyone in without lambda:FunctionUrlAuthType NONE.
+          To see the policy of the function: aws lambda get-policy --region us-east-1 --function-name web --query Policy --output text
+          To see the policy of alias prod: aws lambda get-policy --region us-east-1 --function-name web --qualifier prod --query Policy --output text
+          Undo makes this function public again.
+          Made from a snapshot taken at 2026-12-26T00:00:00Z.
+          Take a new one if this function has changed since.
+Details:  Function web in us-east-1 has a URL that doesn't ask callers to sign ...
+```
+
+`Why` depends on the policy: it lets anyone in, it may, or it keeps callers out for
+now. With several URLs it follows the most open one, and `Details` lists each.
+
+`NoFix` and errors work as in `iam`. A finding on a function without a `NONE` URL in
+the snapshot gets a `NoFix`: the two don't belong together.
+
+What it doesn't do:
+
+- It doesn't change the policy, and never touches a URL that already has `AWS_IAM`.
+- It doesn't know who calls the URL: that is a check in `Before`.
+- It has no fix for `CTL.LAMBDA.INCOMPLETE.001`, which Stave reports on every
+  function because the snapshot has only what the URL control reads.
 
 ## Licence
 
