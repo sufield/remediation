@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/sufield/stave v0.0.5-0.20261227200420-90a80be97019
-	github.com/sufield/transform v0.0.0-20261228161018-de7de67bf18d
+	github.com/sufield/transform v0.0.0-20261228164511-bd7b64b9f954
 	modernc.org/sqlite v1.64.0
 )
 
