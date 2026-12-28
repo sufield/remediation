@@ -74,7 +74,8 @@ for _, fix := range fixes {
 
 It reads only `AssetID` and `ControlID` of a finding, and gets `transform`'s
 evidence from the snapshot itself. For EC2 findings, call `ec2.Remediate` with
-the EC2 snapshot in the same way.
+the EC2 snapshot in the same way, and for S3 findings `s3.Remediate` with the S3
+snapshot.
 
 ## A real fix
 
@@ -115,7 +116,7 @@ there are no fixes at all. If the error is about one finding, it names it.
 - It doesn't prove the fix worked. Take a new snapshot after running the
   commands and check that the finding is gone.
 - It doesn't call AWS, run commands or write files.
-- It covers IAM and, below, two EC2 controls.
+- It covers IAM and, below, two EC2 controls and two S3 controls.
 
 Undo can't bring back a policy version the fix deleted to make room: a managed
 policy keeps at most 5. `Before` tells you when it does this.
@@ -166,6 +167,59 @@ What it doesn't do:
 - It doesn't change launch templates, Auto Scaling groups or the account's
   default for new instances.
 - It doesn't cover security groups, EBS, user data or IPv6.
+
+## S3
+
+`s3` does the same for S3 findings. It reads the snapshot of `transform/s3`, and
+takes what is open, and through what, from its `Grants`.
+
+```go
+fixes, err := s3.Remediate(ctx, db, assessment.Findings) // one Fix for each finding, in the same order
+```
+
+It has one fix for two controls: `CTL.S3.PUBLIC.001`, anyone on the internet can
+read files in the bucket, and `CTL.S3.PUBLIC.LIST.001`, anyone can list them. It
+turns on all four Public Access Block settings of the bucket. For a bucket with
+both findings, the fix of the second one:
+
+```
+Problem:  Anyone on the internet can list the files in this bucket
+Why:      They get the list through its bucket policy and its ACL. It shows the names of
+          the files, not their content.
+Closes:   CTL.S3.PUBLIC.001, CTL.S3.PUBLIC.LIST.001
+Before:   1. Check whether this bucket is a public website or download page. Go if it
+          isn't. If it is, stop: this fix takes it offline.
+          2. Check whether another AWS account uses this bucket through its policy. Go if
+          none does. If one does, don't run this fix yet: it cuts that account off too,
+          even if the policy names it.
+          aws s3api get-bucket-policy --region us-east-1 --bucket web --query Policy --output text
+Commands: aws s3api put-public-access-block --region us-east-1 --bucket web --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+Undo:     aws s3api put-public-access-block --region us-east-1 --bucket web --public-access-block-configuration BlockPublicAcls=false,IgnorePublicAcls=false,BlockPublicPolicy=false,RestrictPublicBuckets=false
+Affects:  (none)
+Notes:    The same command also stops anyone from reading its files.
+          After the fix, an upload that asks for a public ACL is refused.
+          Undo makes this bucket public again.
+          Made from a snapshot taken at 2026-12-26T00:00:00Z.
+          Take a new one if this bucket has changed since.
+Details:  Anyone on the internet can see the names of the files in bucket web in ...
+```
+
+`Closes` lists every control that the command closes on that bucket. Two fixes
+with the same `Bucket` and more than one control in `Closes` are one job: show
+them together and run the command once.
+
+If the snapshot lacks the account-wide setting, which may already block the
+bucket, two notes say so and give the command that shows it.
+
+`NoFix` and errors work as in `iam`. A finding that the snapshot shows no open way
+for gets a `NoFix`: the two don't belong together.
+
+What it doesn't do:
+
+- It doesn't change the bucket policy, the ACL or the account-wide setting.
+- It doesn't read the policy to look for other accounts: that is a check in
+  `Before`.
+- It doesn't cover access points.
 
 ## Licence
 
