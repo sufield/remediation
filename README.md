@@ -75,7 +75,8 @@ for _, fix := range fixes {
 It reads only `AssetID` and `ControlID` of a finding, and gets `transform`'s
 evidence from the snapshot itself. For EC2 findings, call `ec2.Remediate` with
 the EC2 snapshot in the same way, for S3 findings `s3.Remediate` with the S3
-snapshot, and for Lambda findings `lambda.Remediate` with the Lambda snapshot.
+snapshot, for Lambda findings `lambda.Remediate` with the Lambda snapshot, and for
+RDS findings `rds.Remediate` with the RDS snapshot.
 
 ## A real fix
 
@@ -116,8 +117,8 @@ there are no fixes at all. If the error is about one finding, it names it.
 - It doesn't prove the fix worked. Take a new snapshot after running the
   commands and check that the finding is gone.
 - It doesn't call AWS, run commands or write files.
-- It covers IAM and, below, two EC2 controls, two S3 controls and one Lambda
-  control.
+- It covers IAM and, below, two EC2 controls, two S3 controls, one Lambda control
+  and three RDS controls.
 
 Undo can't bring back a policy version the fix deleted to make room: a managed
 policy keeps at most 5. `Before` tells you when it does this.
@@ -270,6 +271,58 @@ What it doesn't do:
 - It doesn't know who calls the URL: that is a check in `Before`.
 - It has no fix for `CTL.LAMBDA.INCOMPLETE.001`, which Stave reports on every
   function because the snapshot has only what the URL control reads.
+
+## RDS
+
+`rds` does the same for RDS findings. It reads the snapshot of `transform/rds`, and
+takes what the security groups let in from its `Database`.
+
+```go
+fixes, err := rds.Remediate(ctx, db, assessment.Findings) // one Fix for each finding, in the same order
+```
+
+It has a fix for one control, `CTL.RDS.PUBLIC.001`: the database has a public
+address. For TerraGoat's database:
+
+```
+Problem:  This database has a public address
+Why:      Only its security group keeps the internet out.
+Before:   1. Check whether something outside the VPC connects to this database, such as an
+          office, a laptop or another provider. Go if nothing does. If something does,
+          stop: it will lose the connection.
+Commands: aws rds modify-db-instance --region us-west-2 --db-instance-identifier rds-000000000000-acme-dev --no-publicly-accessible
+Undo:     aws rds modify-db-instance --region us-west-2 --db-instance-identifier rds-000000000000-acme-dev --publicly-accessible
+Affects:  (none)
+Notes:    The fix doesn't change the security group.
+          After Undo, the public address can be a different one.
+          Made from a snapshot taken at 2026-12-28T00:00:00Z.
+          Take a new one if this database has changed since.
+Details:  Database rds-000000000000-acme-dev in us-west-2 has a public address: its ...
+```
+
+`Why` depends on the security groups: they let anyone in, or some public addresses,
+or only they keep the internet out, or the snapshot can't tell. `Details` names each
+group and rule. If a rule lets the internet in, or may do so, a note gives the
+command that shows its group.
+
+The command has no `--apply-immediately`: AWS makes this change at once without it,
+and with it also applies every other waiting change, which can take the database
+down.
+
+Two controls always get a `NoFix`, which works as in `iam`:
+
+- `CTL.RDS.ENCRYPT.001`: an existing database can't be encrypted in place.
+  `Details` names the three ways of AWS to a new, encrypted one.
+- `CTL.RDS.INCOMPLETE.001`: for an Aurora database that may be encrypted with a key
+  that AWS owns, `Details` has the command that tells, and what each answer means.
+
+What it doesn't do:
+
+- It doesn't say that the database can be reached: the snapshot has no route tables
+  and no network ACLs.
+- It doesn't change a security group.
+- It has no command for a database in a Multi-AZ DB cluster: AWS doesn't let anyone
+  modify one database of such a cluster.
 
 ## Licence
 
