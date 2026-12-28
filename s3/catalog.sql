@@ -36,6 +36,7 @@ INSERT INTO message VALUES
   ('other accounts', 'If another AWS account uses this bucket through its policy, this fix cuts that account off too, even if the policy names it: S3 then lets only AWS services and the bucket''s own account use a bucket with a public policy. See the policy with `%s`.'),
   ('other accounts, ACL only', 'The snapshot shows no public way in through the bucket policy. If S3 still counts the policy as public, this fix cuts off every other AWS account that uses the bucket through it, even one that the policy names. See the policy with `%s`. The error NoSuchBucketPolicy means that there is none.'),
   ('uploads', 'After the fix, S3 refuses an upload that asks for a public ACL. Software that uploads files that way will get an error.'),
+  ('policy saves', 'After the fix, S3 refuses to save a public bucket policy, even the one that is there now. A deployment tool such as Terraform that saves the policy again will get an error.'),
   ('account settings', 'The snapshot doesn''t have the account-wide Public Access Block. If it is on, it may already block this bucket. See it with `%s`. The error NoSuchPublicAccessBlockConfiguration means that it is not set.'),
   ('undo', 'Undo puts the four settings back as the snapshot has them, which makes the bucket public again.'),
   ('stale', 'This fix was made from the snapshot captured at %s. Check the current settings with `%s`: if they have changed since then, take a new snapshot instead of running this fix.'),
@@ -44,7 +45,8 @@ INSERT INTO message VALUES
   ('no way in', 'the snapshot shows no way for anyone on the internet to %s %s, so this finding was not made from this snapshot. Take a new snapshot and run Stave on that one');
 
 -- The short text, for every other field. A warning or a reason has the same
--- name here as in message; some are two notes, to keep each one short.
+-- name here as in message; some are two notes, to keep
+-- each one short, and 'policy saves' is only in Details.
 CREATE TEMP TABLE short (name TEXT NOT NULL, text TEXT NOT NULL);
 INSERT INTO short VALUES
   ('policy', 'its bucket policy'),

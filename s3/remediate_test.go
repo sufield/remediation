@@ -302,6 +302,8 @@ func TestFix(t *testing.T) {
 			"BlockPublicAcls=false,IgnorePublicAcls=false,BlockPublicPolicy=false,RestrictPublicBuckets=false"},
 		{"policy and ACL", bkt{statements: open, acl: openACL}, []string{read, list}, "true", map[string]string{read: policy, list: both},
 			"BlockPublicAcls=false,IgnorePublicAcls=false,BlockPublicPolicy=false,RestrictPublicBuckets=false"},
+		{"files by policy, list by ACL", bkt{statements: []string{readAll}, acl: openACL}, []string{read, list}, "true", map[string]string{read: policy, list: acl},
+			"BlockPublicAcls=false,IgnorePublicAcls=false,BlockPublicPolicy=false,RestrictPublicBuckets=false"},
 		{"partly on: the two Block settings", bkt{statements: open, acl: openACL, set: settings{true, false, true, false}}, []string{read, list}, "true", map[string]string{read: policy, list: both},
 			"BlockPublicAcls=true,IgnorePublicAcls=false,BlockPublicPolicy=true,RestrictPublicBuckets=false"},
 		{"partly on: the ACL settings", bkt{statements: open, acl: openACL, set: settings{true, true, false, false}}, []string{read, list}, "true", map[string]string{read: policy, list: policy},
@@ -399,6 +401,10 @@ func TestFix(t *testing.T) {
 				}
 				if uploads := slices.Contains(fix.Notes, "After the fix, an upload that asks for a public ACL is refused."); uploads == b.set[0] {
 					t.Errorf("BlockPublicAcls %v, Notes %q", b.set[0], fix.Notes)
+				}
+				fromPolicy := strings.Contains(c.through[read]+c.through[list], "its bucket policy")
+				if saves := strings.Contains(fix.Details, "S3 refuses to save a public bucket policy"); saves != (fromPolicy && !b.set[2]) {
+					t.Errorf("%s: BlockPublicPolicy %v, open through the policy %v, Details %s", control, b.set[2], fromPolicy, fix.Details)
 				}
 				if !slices.Contains(fix.Notes, "Undo makes this bucket public again.") {
 					t.Errorf("no note on Undo: %q", fix.Notes)

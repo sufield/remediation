@@ -64,9 +64,12 @@ SELECT 4, 'note', m.name, m.text, '' FROM message m, input i WHERE m.name = 'als
 UNION ALL
 SELECT 5, 'note', m.name, m.text, '' FROM message m, bucket b WHERE m.name = 'uploads' AND NOT b.block_public_acls
 UNION ALL
-SELECT 6, 'note', name, text, '' FROM message WHERE name = 'undo'
+SELECT 6, 'note', m.name, m.text, '' FROM message m, bucket b
+WHERE m.name = 'policy saves' AND NOT b.block_public_policy AND 'policy' IN (SELECT source FROM way)
 UNION ALL
-SELECT 7, 'note', m.name, printf(m.text, i.captured_at, c.line), i.captured_at
+SELECT 7, 'note', name, text, '' FROM message WHERE name = 'undo'
+UNION ALL
+SELECT 8, 'note', m.name, printf(m.text, i.captured_at, c.line), i.captured_at
 FROM message m, input i, shell c WHERE m.name = 'stale' AND c.name = 'show';
 
 -- The final rows, in order: the reason there is no fix, or the fix. command is
