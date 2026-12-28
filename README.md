@@ -75,8 +75,9 @@ for _, fix := range fixes {
 It reads only `AssetID` and `ControlID` of a finding, and gets `transform`'s
 evidence from the snapshot itself. For EC2 findings, call `ec2.Remediate` with
 the EC2 snapshot in the same way, for S3 findings `s3.Remediate` with the S3
-snapshot, for Lambda findings `lambda.Remediate` with the Lambda snapshot, and for
-RDS findings `rds.Remediate` with the RDS snapshot.
+snapshot, for Lambda findings `lambda.Remediate` with the Lambda snapshot, for
+RDS findings `rds.Remediate` with the RDS snapshot, and for findings about SSH in
+security groups `vpc.Remediate` with the VPC snapshot.
 
 ## A real fix
 
@@ -117,8 +118,8 @@ there are no fixes at all. If the error is about one finding, it names it.
 - It doesn't prove the fix worked. Take a new snapshot after running the
   commands and check that the finding is gone.
 - It doesn't call AWS, run commands or write files.
-- It covers IAM and, below, two EC2 controls, two S3 controls, one Lambda control
-  and three RDS controls.
+- It covers IAM and, below, two EC2 controls, two S3 controls, one Lambda control,
+  three RDS controls and one VPC control.
 
 Undo can't bring back a policy version the fix deleted to make room: a managed
 policy keeps at most 5. `Before` tells you when it does this.
@@ -323,6 +324,56 @@ What it doesn't do:
 - It doesn't change a security group.
 - It has no command for a database in a Multi-AZ DB cluster: AWS doesn't let anyone
   modify one database of such a cluster.
+
+## VPC
+
+`vpc` does the same for security groups that open SSH to private addresses. It
+reads the snapshot of `transform/vpc`, and takes the rules, and whose addresses they
+let in, from its `Group`.
+
+```go
+fixes, err := vpc.Remediate(ctx, db, assessment.Findings) // one Fix for each finding, in the same order
+```
+
+It has a fix for one control, `CTL.EC2.SG.SSH.INTERNAL.CIDR.001`: SSH is open to a
+private address range instead of to a security group. It revokes each rule that does
+that, exactly that rule, with one command and one undo for each. For the prod group
+of CloudGoat's vpc_peering_overexposed:
+
+```
+Problem:  SSH is open to a private address range
+Why:      Every machine in 10.10.0.0/16 can try to log in by SSH. That includes another
+          VPC: dev-vpc-labprobe1.
+Before:   1. Check whether someone uses SSH from 10.10.0.0/16, for example through a
+          bastion. Go if nobody does. If someone does, first add a rule with the security
+          group of the bastion as the source.
+Commands: aws ec2 revoke-security-group-ingress --region us-east-1 --group-id sg-0000000000000016b --protocol tcp --port 22 --cidr 10.10.0.0/16
+Undo:     aws ec2 authorize-security-group-ingress --region us-east-1 --group-id sg-0000000000000016b --ip-permissions '[{"IpProtocol":"tcp","FromPort":22,"ToPort":22,"IpRanges":[{"CidrIp":"10.10.0.0/16"}]}]'
+Affects:  VPC dev-vpc-labprobe1 (vpc-00000000000000158), through peering pcx-0000000000000016d
+Notes:    SSH sessions that are open now can go on: this stops only new ones.
+          After Undo, the rule has a new ID and none of its tags.
+          Made from a snapshot taken at 2026-12-28T00:00:00Z.
+          Take a new one if this group has changed since.
+Details:  Security group sg-0000000000000016b in us-east-1 opens port 22, for SSH, to a ...
+```
+
+If a rule is also open to public addresses, `Problem` and `Why` say so first.
+`Affects` names each VPC whose addresses a rule lets in. One that has a peering, but
+not every route in the snapshot, "may be able to connect". If the snapshot doesn't
+show whose addresses they are, `Why` or `Details` says so. A rule that opens more
+than port 22 gets its own check in `Before`, because the fix cuts off the rest too.
+
+`NoFix` and errors work as in `iam`. A finding on a group without such a rule in the
+snapshot gets a `NoFix`: the two don't belong together.
+
+What it doesn't do:
+
+- It doesn't close port 22 for IPv6 ranges or prefix lists: a note names each one.
+  With a prefix list, Stave can't decide after the fix whether the problem is gone.
+- It doesn't name a rule that lets in only public IPv4 addresses. The control isn't
+  about those.
+- It doesn't add the rule for a bastion, and doesn't know who uses SSH: that is a
+  check in `Before`.
 
 ## Licence
 
