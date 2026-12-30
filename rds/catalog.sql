@@ -34,7 +34,7 @@ INSERT INTO inbound_text VALUES
   ('anyone', 'Its security group lets anyone on the internet try to connect.'),
   ('some public', 'Its security group lets in some public addresses.'),
   ('not certain', 'The snapshot can''t tell whether its security group lets the internet in.'),
-  ('no public', 'Only its security group keeps the internet out.');
+  ('no public', 'Its security group keeps the internet out now, but one new rule could let it in.');
 
 -- The full text, for Details: the summary, the warnings and the reasons there is no fix.
 CREATE TEMP TABLE message (name TEXT PRIMARY KEY, text TEXT NOT NULL);

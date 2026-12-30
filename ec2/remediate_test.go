@@ -185,10 +185,10 @@ func TestFix(t *testing.T) {
 		summary  []string // phrases it has
 		not      []string // and has not
 	}{
-		{"public, has a profile", exposed, "W1 W3 W4 W5", []string{"i-0a1", "profile, web,", "public IP", "anyone on the internet"}, []string{"no role keys"}},
+		{"public, has a profile", exposed, "W1 W3 W4 W5", []string{"i-0a1", "profile, web,", "public IP", "Which ports are open wasn't checked"}, []string{"no role keys"}},
 		{"private, no profile", plain, "W1 W3 W5", []string{"no role keys to steal today", "if a role were added"}, []string{"public IP"}},
 		{"private, has a profile", with(exposed, func(i *inst) { i.ip = "" }), "W1 W3 W4 W5", []string{"web"}, []string{"public IP", "no role keys"}},
-		{"public, no profile", with(plain, func(i *inst) { i.ip = "203.0.113.1" }), "W1 W3 W5", []string{"no role keys", "public IP"}, nil},
+		{"public, no profile", with(plain, func(i *inst) { i.ip = "203.0.113.1" }), "W1 W3 W5", []string{"no role keys", "public IP", "Which ports are open wasn't checked"}, nil},
 		{"hop limit 1", with(plain, func(i *inst) { i.metadata = options("optional", "enabled", 1) }), "W1 W2 W3 W5", nil, nil},
 		{"hop limit missing", with(plain, func(i *inst) { i.metadata = options("optional", "enabled", 0) }), "W1 W2 W3 W5", nil, nil},
 		{"stopped", with(plain, func(i *inst) { i.state = "stopped" }), "W1 W3 W5", nil, nil},
@@ -233,8 +233,11 @@ func TestFix(t *testing.T) {
 					t.Errorf("role %q, but it says %q", role, text)
 				}
 			}
-			if strings.Contains(fix.Why, "anyone on the internet") != (c.instance.ip != "") {
+			if strings.Contains(fix.Why, "to whoever can reach the server.") != (c.instance.ip != "") {
 				t.Errorf("public IP %q, but Why is %q", c.instance.ip, fix.Why)
+			}
+			if strings.Contains(show(fix), "internet") { // the snapshot has no open ports
+				t.Errorf("it says who on the internet gets in: %s", show(fix))
 			}
 			// Before is W1 and W2; every other warning is a note
 			steps := []string{"every Sum is 0"}

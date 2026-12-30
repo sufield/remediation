@@ -139,7 +139,7 @@ and `Details` with the full explanation. For a public instance with a role:
 ```
 Problem:  An attacker could steal the keys of this server's role
 Why:      It hands out role keys without a token. A software flaw could leak them to
-          anyone on the internet.
+          whoever can reach the server.
 Role:     web
 Before:   1. Check whether software on this server still asks for its settings or keys
           without a token. Go if every Sum is 0. If any is above 0, update that software
@@ -169,7 +169,8 @@ What it doesn't do:
   credentials.
 - It doesn't change launch templates, Auto Scaling groups or the account's
   default for new instances.
-- It doesn't cover security groups, EBS, user data or IPv6.
+- It doesn't cover security groups, EBS, user data or IPv6. So it doesn't know which
+  ports are open, or who can reach the server: `Details` says so for a public IP.
 
 ## S3
 
@@ -287,7 +288,8 @@ address. For TerraGoat's database:
 
 ```
 Problem:  This database has a public address
-Why:      Only its security group keeps the internet out.
+Why:      Its security group keeps the internet out now, but one new rule could let
+          it in.
 Before:   1. Check whether something outside the VPC connects to this database, such as an
           office, a laptop or another provider. Go if nothing does. If something does,
           stop: it will lose the connection.
@@ -302,7 +304,7 @@ Details:  Database rds-000000000000-acme-dev in us-west-2 has a public address: 
 ```
 
 `Why` depends on the security groups: they let anyone in, or some public addresses,
-or only they keep the internet out, or the snapshot can't tell. `Details` names each
+or they keep the internet out now, or the snapshot can't tell. `Details` names each
 group and rule. If a rule lets the internet in, or may do so, a note gives the
 command that shows its group.
 

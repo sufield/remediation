@@ -39,7 +39,7 @@ var whys = map[string]string{
 	anyone:     "Its security group lets anyone on the internet try to connect.",
 	somePublic: "Its security group lets in some public addresses.",
 	notCertain: "The snapshot can't tell whether its security group lets the internet in.",
-	noPublic:   "Only its security group keeps the internet out.",
+	noPublic:   "Its security group keeps the internet out now, but one new rule could let it in.",
 }
 
 // database is one database instance, not encrypted unless it says so. rules is
@@ -434,7 +434,7 @@ func TestText(t *testing.T) {
 	want := []Fix{{
 		Database: lab.arn(), Control: public,
 		Problem: "This database has a public address",
-		Why:     "Only its security group keeps the internet out.",
+		Why:     "Its security group keeps the internet out now, but one new rule could let it in.",
 		Before: []Step{{"Check whether something outside the VPC connects to this database, such as an office, a laptop or another provider. " +
 			"Go if nothing does. If something does, stop: it will lose the connection.", ""}},
 		Commands: []string{"aws rds modify-db-instance --region us-west-2 --db-instance-identifier rds-000000000000-acme-dev --no-publicly-accessible"},
