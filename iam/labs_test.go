@@ -54,7 +54,15 @@ var labs = []struct{ name, principal, control string }{
 	{"privesc-AssumeRole", "role/privesc-AssumeRole-starting-role", "ASSUMEROLE.001"},
 }
 
-// open copies a database into a temporary folder and opens the copy.
+// stronger is what the labs leave out: a role that every service of a PassRole path
+// can use, and a group, both with full access. Without one that gives more
+// access than the principal has, transform says those paths are closed.
+const stronger = `
+INSERT INTO iam_role (arn, name, attached_policy_arns, assume_role_policy) VALUES ('arn:aws:iam::000000000000:role/stronger', 'stronger', '["arn:aws:iam::aws:policy/AdministratorAccess"]',
+ '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"sts:AssumeRole","Principal":{"Service":["ec2.amazonaws.com","lambda.amazonaws.com","glue.amazonaws.com","cloudformation.amazonaws.com","datapipeline.amazonaws.com","codebuild.amazonaws.com","sagemaker.amazonaws.com"]}}]}');
+INSERT INTO iam_group (arn, name, attached_policy_arns) VALUES ('arn:aws:iam::000000000000:group/stronger', 'stronger', '["arn:aws:iam::aws:policy/AdministratorAccess"]')`
+
+// open copies a database into a temporary folder, adds stronger and opens the copy.
 func open(t *testing.T, src string) *sql.DB {
 	t.Helper()
 	b, err := os.ReadFile(src)
@@ -71,6 +79,9 @@ func open(t *testing.T, src string) *sql.DB {
 	}
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { db.Close() })
+	if _, err := db.Exec(stronger); err != nil {
+		t.Fatal(err)
+	}
 	return db
 }
 

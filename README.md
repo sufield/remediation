@@ -81,7 +81,7 @@ security groups `vpc.Remediate` with the VPC snapshot.
 
 ## A real fix
 
-The privesc3 lab:
+The privesc3 lab, with a stronger role added for the user to pass:
 
 ```
 Problem:  This user can start a server with a stronger role

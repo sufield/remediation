@@ -21,9 +21,9 @@ func notAction(list string) string {
 	return statements(`[{"Effect":"Allow","NotAction":` + list + `,"Resource":"*"}]`)
 }
 
-// anyone adds a role that trusts anyone.
+// anyone adds a role that trusts anyone and has full access.
 func anyone(arn, name string) []stmt {
-	return q(`INSERT INTO iam_role (arn, name, assume_role_policy) VALUES (?, ?, ?)`, arn, name,
+	return q(`INSERT INTO iam_role (arn, name, attached_policy_arns, assume_role_policy) VALUES (?, ?, '["arn:aws:iam::aws:policy/AdministratorAccess"]', ?)`, arn, name,
 		`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":"sts:AssumeRole"}]}`)
 }
 
