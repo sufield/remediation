@@ -92,6 +92,37 @@ func TestRoleText(t *testing.T) {
 	}
 }
 
+// The role of an existing resource of another service isn't in the snapshot, so
+// no text for such a path says that it is stronger than the principal.
+func TestUnknownRoleIsNotCalledStronger(t *testing.T) {
+	paths, err := tiam.Paths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := snapshot(t)
+	if _, err := db.Exec(catalogSQL); err != nil {
+		t.Fatal(err)
+	}
+	bad := regexp.MustCompile(`(?i)\b(stronger|more|administrator|full access)\b`)
+	n := 0
+	for _, p := range paths {
+		if p.Target != "service_resource" {
+			continue
+		}
+		n++
+		var text string
+		if err := db.QueryRow(`SELECT concat_ws(' | ', could, problem, why, role_could, role_problem, role_why) FROM control_text WHERE control = ?`, p.Control).Scan(&text); err != nil {
+			t.Fatal(err)
+		}
+		if bad.MatchString(text) {
+			t.Errorf("%s says %q", p.Control, text)
+		}
+	}
+	if n != 7 {
+		t.Errorf("%d paths, want 7", n)
+	}
+}
+
 // Every reason there is no fix has a short text, or NoFix would be empty.
 func TestEveryReasonHasShortText(t *testing.T) {
 	db := snapshot(t)

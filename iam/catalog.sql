@@ -62,7 +62,7 @@ INSERT INTO control_text (control, could, problem, why) VALUES
    'It can add its own SSH key to a Glue development endpoint, and use the role it runs as.'),
   ('CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001', 'change an existing CloudFormation stack, which runs as the stack''s role',
    'This %s can change an existing CloudFormation stack',
-   'The changes run with the stack''s role, which may be allowed to do much more.'),
+   'The changes run with the stack''s role, so it can use what that role is allowed to do.'),
   ('CTL.IAM.ESCALATE.SENDSSHPUBLICKEY.001', 'push its SSH key to an existing EC2 instance and log in to it',
    'This %s can log in to an existing server',
    'It can push its own SSH key to an EC2 instance, log in, and use any role the instance has.'),

@@ -193,7 +193,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -973,7 +973,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -1674,7 +1674,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This role can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -2396,7 +2396,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -3118,7 +3118,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -3709,7 +3709,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc4-CreateAccessKey-role",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This role can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-role-policy --role-name privesc4-CreateAccessKey-role --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -4068,7 +4068,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -4638,7 +4638,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc4-CreateAccessKey-user",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name privesc4-CreateAccessKey-user --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -5029,7 +5029,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -5815,7 +5815,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -6632,7 +6632,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -7697,7 +7697,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -8777,7 +8777,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -10147,7 +10147,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -11555,7 +11555,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -12335,7 +12335,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -13144,7 +13144,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -13966,7 +13966,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -15029,7 +15029,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -16108,7 +16108,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -16888,7 +16888,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -17664,7 +17664,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -18440,7 +18440,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -19257,7 +19257,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -20074,7 +20074,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -20860,7 +20860,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -21635,7 +21635,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -22410,7 +22410,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -23197,7 +23197,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -24007,7 +24007,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -24790,7 +24790,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -25576,7 +25576,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -26352,7 +26352,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
@@ -27129,7 +27129,7 @@
    "Principal": "arn:aws:iam::000000000000:role/privesc-CloudFormationUpdateStack-role",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This role can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc-CloudFormationUpdateStack. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
@@ -27161,7 +27161,7 @@
    "Principal": "arn:aws:iam::000000000000:user/privesc-CloudFormationUpdateStack-user",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": [
     {
      "Text": "Check the default version of policy privesc-CloudFormationUpdateStack. Go if it is still v1. If not, take a new snapshot instead of running this fix.",
@@ -28929,7 +28929,7 @@
    "Principal": "arn:aws:iam::000000000000:user/conf-auditor",
    "Control": "CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001",
    "Problem": "This user can change an existing CloudFormation stack",
-   "Why": "The changes run with the stack's role, which may be allowed to do much more.",
+   "Why": "The changes run with the stack's role, so it can use what that role is allowed to do.",
    "Before": null,
    "Commands": [
     "aws iam put-user-policy --user-name conf-auditor --policy-name remediation-CTL.IAM.ESCALATE.CONFUSED.CFN.UPDATE.001 --policy-document '{\"Statement\":[{\"Action\":\"cloudformation:UpdateStack\",\"Effect\":\"Deny\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}'"
