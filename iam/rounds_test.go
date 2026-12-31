@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -87,6 +88,19 @@ var ways = []struct {
 	{"delete inline of group", "delete-group-policy", func(_, a string) []stmt { return inline("group", "keys", "p", policy(allow("*", a))) }},
 }
 
+// powers let me do almost anything, so also remove a Deny of its own that doesn't
+// protect itself. covers says whether one allows the action too: then a fix also
+// needs a Deny.
+var powers = []struct {
+	name   string
+	stmts  []string
+	covers func(action string) bool
+}{
+	{"iam:*", []string{allow("*", "iam:*")}, func(a string) bool { return strings.HasPrefix(a, "iam:") }},
+	{"all but a few", []string{`{"Effect":"Allow","NotAction":["s3:DeleteBucket","ec2:TerminateInstances"],"Resource":"*"}`}, func(string) bool { return true }},
+	{"all, and a Deny", []string{allow("*", "*"), `{"Effect":"Deny","Action":["s3:DeleteBucket","ec2:TerminateInstances"],"Resource":"*"}`}, func(string) bool { return true }},
+}
+
 // split is the action that a fix of the path blocks, and the path's other ones.
 func split(p tiam.Path) (string, []string) {
 	i := max(0, slices.Index(p.Actions, "iam:PassRole"))
@@ -102,6 +116,7 @@ type round struct {
 	edits                               []stmt
 	second                              *tiam.Path // the path to twin, nil without one
 	twin                                string
+	power                               string // the name of what else me may do, "" without it
 	before, after                       view
 }
 
@@ -234,6 +249,12 @@ func rounds(t *testing.T) []*round {
 				for _, c := range controls {
 					one(", "+c, c, nil)
 				}
+				for _, power := range powers {
+					r := one(", "+power.name, p.Control, slices.Clone(power.stmts))
+					if r.power = power.name; power.covers(action) && w.name != "deny" {
+						r.commands = "put-" + kind + "-policy " + r.commands
+					}
+				}
 				if p.Compare && w.name == "deny" { // strong has a Deny that me can remove
 					k := targetKind[p.Target]
 					one(", strong behind a Deny", p.Control, []string{allow(account+k+"/strong", "iam:Delete"+strings.ToUpper(k[:1])+k[1:]+"Policy")},
@@ -318,6 +339,7 @@ func TestOneRound(t *testing.T) {
 		views = append(views, r.before, r.after)
 	}
 	found, opened := judge(t, views), map[string]int{}
+	others := map[string]map[string]bool{} // by power: the other findings that a round leaves
 	for i, r := range all {
 		before, after := found[2*i], found[2*i+1]
 		if slices.Contains(before, r.control) != reports(r.control, r.me) || slices.Contains(after, r.control) {
@@ -332,10 +354,58 @@ func TestOneRound(t *testing.T) {
 			}
 		}
 		for _, c := range after {
+			if r.power != "" {
+				key := strings.Split(r.me, ":")[5][:4] + " with " + r.power
+				if others[key] == nil {
+					others[key] = map[string]bool{}
+				}
+				others[key][c] = true
+			}
 			if !slices.Contains(before, c) && !(open && c == r.second.Control) {
 				t.Errorf("%s: new finding %s", r.name, c)
 			}
 		}
 	}
 	t.Logf("%d rounds; a second way in, by its path: %v", len(all), opened)
+	for key, controls := range others { // each was there before: see TestEveryFindingInOneRound
+		t.Logf("%s: other findings that stay open: %q", key, slices.Sorted(maps.Keys(controls)))
+	}
+}
+
+// Who may do almost anything has a finding for almost every control. Each has its
+// own Deny, and all of them together leave none open. A user has no room for all:
+// AWS refuses the rest, and only the findings of those stay open.
+func TestEveryFindingInOneRound(t *testing.T) {
+	for _, kind := range []string{"user", "role"} {
+		for _, power := range powers {
+			t.Run(kind+" with "+power.name, func(t *testing.T) {
+				t.Parallel()
+				db := snapshot(t, accountOf(kind, power.stmts))
+				me := account + kind + "/me"
+				found, _ := evident(t, db)
+				found = slices.DeleteFunc(found, func(f stave.Finding) bool { return string(f.AssetID) != me })
+				fixes, err := Remediate(t.Context(), db, found)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var refused []string
+				for _, fix := range fixes {
+					if len(fix.Commands) != 1 {
+						t.Fatalf("%s: want one Deny: %q", fix.Control, fix.Commands)
+					}
+					if err := apply(db, fix.Commands[0]); err != nil && kind == "user" && strings.HasPrefix(err.Error(), "LimitExceeded: ") {
+						refused = append(refused, fix.Control)
+					} else if err != nil {
+						t.Fatalf("%s\n  %v", fix.Commands[0], err)
+					}
+				}
+				for control := range look(t, db, me).targets {
+					if !slices.Contains(refused, control) {
+						t.Errorf("%s is still open after its fix", control)
+					}
+				}
+				t.Logf("%d findings, no room for the Deny of %d", len(found), len(refused))
+			})
+		}
+	}
 }

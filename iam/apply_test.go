@@ -168,13 +168,32 @@ func apply(db *sql.DB, line string) error {
 			}
 			entry, _ := json.Marshal(map[string]any{"PolicyName": pol, "PolicyDocument": json.RawMessage(flags["--policy-document"])})
 			if i < 0 {
-				return append(list, entry), nil
+				list = append(list, entry)
+			} else {
+				list[i] = entry
 			}
-			list[i] = entry
+			if n := inlineSize(list); n > inlineLimit[kind] {
+				return nil, fmt.Errorf("LimitExceeded: %d characters of inline policies on %s %s, the most is %d", n, kind, name, inlineLimit[kind])
+			}
 			return list, nil
 		})
 	}
 	return fmt.Errorf("unknown command %s", op)
+}
+
+// inlineLimit is the most characters that all inline policies of one user, role
+// or group may have together, without white space:
+// https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html
+var inlineLimit = map[string]int{"user": 2048, "role": 10240, "group": 5120}
+
+func inlineSize(list []json.RawMessage) int {
+	n := 0
+	for _, r := range list {
+		var p struct{ PolicyDocument json.RawMessage }
+		json.Unmarshal(r, &p)
+		n += len(strings.Join(strings.Fields(string(p.PolicyDocument)), ""))
+	}
+	return n
 }
 
 // edit rewrites one JSON-array column of the principal or group called name.
