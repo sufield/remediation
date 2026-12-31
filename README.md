@@ -114,6 +114,8 @@ there are no fixes at all. If the error is about one finding, it names it.
 
 - It doesn't decide whether a path is open. `transform` and Stave do that.
 - It doesn't say the account is safe. A fix closes one path from one principal.
+  Another way to the same access may stay open, such as a role that the principal can
+  assume: `Details` says so.
   In the AssumeRole lab, for example, the intermediate role keeps its own finding.
 - It doesn't prove the fix worked. Take a new snapshot after running the
   commands and check that the finding is gone.

@@ -290,6 +290,9 @@ func TestOneRound(t *testing.T) {
 					if r.before.targets[r.control] == nil || r.after.targets[r.control] != nil {
 						t.Errorf("%s: transform has it before: %q, after: %q", r.name, r.before.targets[r.control], r.after.targets[r.control])
 					}
+					if !strings.Contains(fix.Details, otherWays) {
+						t.Errorf("%s: Details doesn't say that another way may stay open: %s", r.name, fix.Details)
+					}
 					if r.second == nil || r.after.targets[r.second.Control] == nil {
 						continue
 					}

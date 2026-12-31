@@ -191,12 +191,15 @@ func TestNoTextMentionsGrants(t *testing.T) {
 	}
 }
 
+// otherWays ends the summary of every fix.
+const otherWays = " Another way to the same access may stay open, such as a role it can assume: check with a new snapshot after the fix."
+
 func TestPrivesc4(t *testing.T) {
 	fix := labFix(t, "privesc4-CreateAccessKey")
 	if fix.Problem != "This user can take over another user" || fix.Why != "It can create an access key for another user and act as them." {
 		t.Errorf("got %q, %q", fix.Problem, fix.Why)
 	}
-	want := "User privesc4-CreateAccessKey-user could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it."
+	want := "User privesc4-CreateAccessKey-user could create an access key for another user and act as them. This detaches privesc4-CreateAccessKey, the only policy that allows it." + otherWays
 	summary, rest, _ := strings.Cut(fix.Details, "\n\n")
 	if summary != want {
 		t.Errorf("summary\n got %s\nwant %s", summary, want)

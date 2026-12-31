@@ -202,7 +202,7 @@ INSERT INTO step_text VALUES
 -- The full text, for Details: the summary, the warnings and the reasons there is no fix.
 CREATE TEMP TABLE message (name TEXT PRIMARY KEY, text TEXT NOT NULL);
 INSERT INTO message VALUES
-  ('summary', '%s %s could %s. This %s.'),
+  ('summary', '%s %s could %s. This %s. Another way to the same access may stay open, such as a role it can assume: check with a new snapshot after the fix.'),
   ('could, no text', 'gain more access'),
   ('only policy', '%s, the only policy that allows it'),
   ('deny on roles', '%s on %s'),
