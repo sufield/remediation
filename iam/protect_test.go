@@ -1,6 +1,7 @@
 package iam
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -61,5 +62,44 @@ func TestDenyProtectsItself(t *testing.T) {
 	}
 	if fix := remedy(t, snapshot(t), finding(user, control)); strings.Contains(fix.Details, "removing that policy") || strings.Contains(fix.Details, "can't run Undo") {
 		t.Errorf("no new policy, but Details has its text: %s", fix.Details)
+	}
+}
+
+// A Deny from an older fix, without that statement, closes nothing: who may do
+// iam:* deletes it. A new fix still closes the finding, with a second policy.
+func TestOldDenyStillThere(t *testing.T) {
+	for _, principal := range []string{user, labRole} {
+		kind, name := "user", user[strings.LastIndex(user, "/")+1:]
+		if principal == labRole {
+			kind, name = "role", labRole[strings.LastIndex(labRole, "/")+1:]
+		}
+		for c, old := range map[string]string{control: `{"Effect":"Deny","Action":"iam:CreateAccessKey","Resource":"*"}`, assume: `{"Effect":"Deny","Action":"sts:AssumeRole","Resource":"` + openRole + `"}`} {
+			t.Run(kind+" "+c, func(t *testing.T) {
+				t.Parallel()
+				db := snapshot(t, setPolicy(policy(allow("*", "iam:*", "sts:AssumeRole"))), inline(kind, name, "remediation-"+c, policy(old)))
+				if fix := fixed(t, db, principal, c); !hasCommand(fix, "--policy-name remediation-"+c+"-2 ") || !strings.HasSuffix(document(t, fix), protect(principal)+`],"Version":"2012-10-17"}`) {
+					t.Errorf("want one more Deny, which protects itself: %q", fix.Commands)
+				}
+			})
+		}
+	}
+}
+
+// In these two labs as captured, only the administrator can use the role that the
+// user may change: that gives the user nothing, so there is no finding.
+func TestRoleThatNobodyCanUse(t *testing.T) {
+	for _, l := range labs {
+		if l.name != "privesc9-AttachRolePolicy" && l.name != "privesc12-PutRolePolicy" {
+			continue
+		}
+		db := open(t, filepath.Join("testdata", l.name+".db"))
+		for f := range findings(t, db) {
+			if strings.HasPrefix(f, account+l.principal+" ") {
+				t.Errorf("%s: finding %s", l.name, f)
+			}
+		}
+		if fix := remedy(t, db, finding(account+l.principal, "CTL.IAM.ESCALATE."+l.control)); fix.NoFix == "" {
+			t.Errorf("%s: a fix, though nothing is open: %q", l.name, fix.Commands)
+		}
 	}
 }
