@@ -78,6 +78,14 @@ SELECT b.n,
 FROM blocked b JOIN denied d ON d.action = b.action
 GROUP BY b.action;
 
+-- The statement that keeps the principal from removing the new policy: only these two actions on it can. One that is
+-- already denied on * isn't repeated.
+CREATE TEMP VIEW protect_statement AS
+SELECT json_object('Action', json(iif(count(*) = 1, json_quote(action), json_group_array(action ORDER BY action))), 'Effect', 'Deny', 'Resource', arn) AS body
+FROM (SELECT p.arn, 'iam:' || v.value || iif(p.kind = 'user', 'User', 'Role') || 'Policy' AS action FROM principal p, json_each('["Delete","Put"]') v)
+WHERE action NOT IN (SELECT action FROM denied WHERE resource = '*')
+GROUP BY arn;
+
 -- The deny policy's name: remediation-<control>, then -2, -3 and so on while the principal already has one.
 CREATE TEMP VIEW deny_name AS
 WITH RECURSIVE taken AS (SELECT l.value ->> 'PolicyName' AS name FROM principal p, json_each(p.inline_policies) l),
@@ -169,7 +177,9 @@ SELECT policy, version_id FROM version WHERE versions >= 5 AND age = 1 AND NOT i
 INSERT INTO step
 SELECT 0, 0, 'deny', p.kind, json_array(p.name, d.name, s.doc), json_array(p.name, d.name), NULL, json_array(json(s.change))
 FROM principal p, deny_name d,
-     (SELECT json_object('Statement', json_group_array(json(body) ORDER BY n), 'Version', '2012-10-17') AS doc,
+     (SELECT json_object('Statement', json((SELECT json_group_array(json(body) ORDER BY n)
+                                            FROM (SELECT n, body FROM deny_statement UNION ALL SELECT 1e9, body FROM protect_statement))),
+                         'Version', '2012-10-17') AS doc,
              json_group_array(json(change) ORDER BY n) AS change, count(*) AS actions FROM deny_statement) s
 WHERE s.actions > 0
 UNION ALL

@@ -130,7 +130,7 @@ func TestEveryReasonHasShortText(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows, err := db.Query(`SELECT m.name, coalesce(s.text, '') FROM message m LEFT JOIN short s ON s.name = m.name
-		WHERE m.name NOT IN ('summary', 'could, no text', 'only policy', 'deny on roles', 'not an ARN')`)
+		WHERE m.name NOT IN ('summary', 'could, no text', 'only policy', 'deny on roles', 'undo by another', 'not an ARN')`)
 	if err != nil {
 		t.Fatal(err)
 	}

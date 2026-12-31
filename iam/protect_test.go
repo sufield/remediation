@@ -1,0 +1,65 @@
+package iam
+
+import (
+	"strings"
+	"testing"
+)
+
+const stopsIt = " and stops it from removing that policy"
+
+// document is the policy of a fix with one command that writes one.
+func document(t *testing.T, fix Fix) string {
+	t.Helper()
+	if len(fix.Commands) != 1 {
+		t.Fatalf("want one command: %q", fix.Commands)
+	}
+	w, err := words(fix.Commands[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return w[len(w)-1]
+}
+
+// protect is the statement that stops a user or role from removing its new Deny.
+func protect(principal string) string {
+	kind := "User"
+	if strings.Contains(principal, ":role/") {
+		kind = "Role"
+	}
+	return `{"Action":["iam:Delete` + kind + `Policy","iam:Put` + kind + `Policy"],"Effect":"Deny","Resource":"` + principal + `"}`
+}
+
+// Every new Deny also denies the two actions that can remove it, but for one that
+// it already denies on every resource.
+func TestDenyProtectsItself(t *testing.T) {
+	const all = `","Effect":"Deny","Resource":"*"},`
+	for _, c := range []struct{ name, principal, control, want string }{
+		{"user", user, control, `{"Action":"iam:CreateAccessKey` + all + protect(user)},
+		{"role", labRole, control, `{"Action":"iam:CreateAccessKey` + all + protect(labRole)},
+		{"sts:AssumeRole, user", user, assume, `{"Action":"sts:AssumeRole","Effect":"Deny","Resource":"` + openRole + `"},` + protect(user)},
+		{"sts:AssumeRole, role", labRole, assume, `{"Action":"sts:AssumeRole","Effect":"Deny","Resource":"` + openRole + `"},` + protect(labRole)},
+		{"iam:PutUserPolicy, user", user, "CTL.IAM.ESCALATE.PUTUSERPOLICY.001",
+			`{"Action":"iam:PutUserPolicy` + all + `{"Action":"iam:DeleteUserPolicy","Effect":"Deny","Resource":"` + user + `"}`},
+		{"iam:PutRolePolicy, role", labRole, "CTL.IAM.ESCALATE.PUTROLEPOLICY.001",
+			`{"Action":"iam:PutRolePolicy` + all + `{"Action":"iam:DeleteRolePolicy","Effect":"Deny","Resource":"` + labRole + `"}`},
+		{"iam:PutRolePolicy, user", user, "CTL.IAM.ESCALATE.PUTROLEPOLICY.001", `{"Action":"iam:PutRolePolicy` + all + protect(user)},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			fix := remedy(t, snapshot(t, setPolicy(notAction(`"s3:*"`))), finding(c.principal, c.control))
+			if got, want := document(t, fix), `{"Statement":[`+c.want+`],"Version":"2012-10-17"}`; got != want {
+				t.Errorf("policy\n got %s\nwant %s", got, want)
+			}
+			kind := "user"
+			if c.principal == labRole {
+				kind = "role"
+			}
+			if !strings.Contains(fix.Details, stopsIt+".") || !strings.Contains(fix.Details, "\n\nThis "+kind+" can't run Undo: the new policy stops it.") {
+				t.Errorf("Details doesn't say that it stops the principal, also from Undo: %s", fix.Details)
+			}
+		})
+	}
+	if fix := remedy(t, snapshot(t), finding(user, control)); strings.Contains(fix.Details, "removing that policy") || strings.Contains(fix.Details, "can't run Undo") {
+		t.Errorf("no new policy, but Details has its text: %s", fix.Details)
+	}
+}

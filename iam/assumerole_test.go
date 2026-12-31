@@ -82,7 +82,7 @@ func TestAssumeRoleDeny(t *testing.T) {
 				resource, _ = json.Marshal(c.roles[0])
 			}
 			json.Unmarshal([]byte(w[len(w)-1]), &got)
-			json.Unmarshal([]byte(statements(`[{"Effect":"Deny","Action":"sts:AssumeRole","Resource":`+string(resource)+`}]`)), &want)
+			json.Unmarshal([]byte(statements(`[{"Effect":"Deny","Action":"sts:AssumeRole","Resource":`+string(resource)+`},`+protect(c.principal)+`]`)), &want)
 			g, _ := json.Marshal(got)
 			if x, _ := json.Marshal(want); string(g) != string(x) {
 				t.Errorf("policy\n got %s\nwant %s", g, x)

@@ -156,7 +156,7 @@ func TestSameRoleTwice(t *testing.T) {
 	again := g
 	again.Policy = "trust:" + labRole
 	a := ask(t, snapshot(t), []tiam.ControlGrant{g, again})
-	if a.Fix == nil || !strings.HasSuffix(strings.Split(a.Fix.Details, "\n\n")[0], "denies it sts:AssumeRole on role privesc4-CreateAccessKey-role."+otherWays) {
+	if a.Fix == nil || !strings.HasSuffix(strings.Split(a.Fix.Details, "\n\n")[0], "denies it sts:AssumeRole on role privesc4-CreateAccessKey-role"+stopsIt+"."+otherWays) {
 		t.Errorf("got %+v", a)
 	}
 }

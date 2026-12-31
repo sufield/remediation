@@ -82,6 +82,9 @@ SELECT kind, text, command FROM (
     SELECT 9, s.rowid, 0, 'note', printf(s.text, iif(s.name = 'captured', f.captured_at, p.kind)), ''
     FROM short s, finding f, subject p WHERE s.name IN ('captured', 'changed since')
     UNION ALL
-    SELECT 10, 0, 0, 'details', summary.text || coalesce(char(10, 10) || (SELECT group_concat(text, char(10, 10) ORDER BY n, sub) FROM known), ''), '' FROM summary)
+    SELECT 10, 0, 0, 'details', summary.text
+             || coalesce((SELECT char(10, 10) || printf(m.text, p.kind) FROM message m, subject p
+                          WHERE m.name = 'undo by another' AND EXISTS (SELECT 1 FROM step WHERE step = 'deny')), '')
+             || coalesce(char(10, 10) || (SELECT group_concat(text, char(10, 10) ORDER BY n, sub) FROM known), ''), '' FROM summary)
   WHERE NOT EXISTS (SELECT 1 FROM reason))
 ORDER BY part, n, sub;
