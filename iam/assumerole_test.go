@@ -108,6 +108,20 @@ func TestAssumeRoleDeny(t *testing.T) {
 	}
 }
 
+// The deny is on the strong role only, so the user can still assume the harmless
+// one. That one gives nothing the user doesn't have: it is no finding, before or
+// after the fix, and fixed sees none open.
+func TestAssumeRoleHarmless(t *testing.T) {
+	const strong, harmless = account + "role/strong", account + "role/harmless"
+	db := snapshot(t, setPolicy(statements(`[{"Effect":"Allow","Action":"sts:AssumeRole","Resource":["`+strong+`","`+harmless+`"]},{"Effect":"Allow","Action":"s3:ListAllMyBuckets","Resource":"*"}]`)),
+		anyone(strong, "strong"), anyone(harmless, "harmless"),
+		q(`UPDATE iam_role SET attached_policy_arns = '[]', inline_policies = ? WHERE arn = ?`, inlineJSON("list", statements(`[{"Effect":"Allow","Action":"s3:ListAllMyBuckets","Resource":"*"}]`)), harmless))
+	fix := fixed(t, db, user, assume)
+	if len(fix.Commands) != 1 || !hasCommand(fix, `"Resource":"`+strong+`"`) {
+		t.Errorf("want one deny, on %s only: %q", strong, fix.Commands)
+	}
+}
+
 // With no role to name, the deny covers every role.
 func TestAssumeRoleNoTargets(t *testing.T) {
 	a := ask(t, snapshot(t, setPolicy(notAction(`"s3:*"`))), []tiam.ControlGrant{{AssetID: user, Control: assume,
