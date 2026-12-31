@@ -222,6 +222,10 @@ func rounds(t *testing.T) []*round {
 					if len(rest) > 0 {
 						may = append(may, allow("*", rest...))
 					}
+					if p.PathfindingID == "iam-005" || p.PathfindingID == "iam-009" { // me changes a role, and can use this one
+						edits = append(edits, q(`UPDATE iam_role SET assume_role_policy = ? WHERE name = 'harmless'`,
+							policy(`{"Effect":"Allow","Action":"sts:AssumeRole","Principal":{"AWS":"`+account+kind+`/me"}}`)))
+					}
 					r := &round{name: fmt.Sprintf("%s, %s, %s%s", p.PathfindingID, kind, w.name, name), me: account + kind + "/me", control: control, action: action,
 						commands: strings.ReplaceAll(w.commands, "%s", kind), edits: slices.Concat(accountOf(kind, may), w.give(kind, action), slices.Concat(edits...))}
 					out = append(out, r)

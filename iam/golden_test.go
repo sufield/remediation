@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
@@ -198,7 +197,7 @@ func byHand() map[string][]tiam.ControlGrant {
 func snapshots() map[string]func(*testing.T) *sql.DB {
 	out := map[string]func(*testing.T) *sql.DB{}
 	for _, l := range labs {
-		out[l.name] = func(t *testing.T) *sql.DB { return open(t, filepath.Join("testdata", l.name+".db")) }
+		out[l.name] = func(t *testing.T) *sql.DB { return lab(t, l.name) }
 	}
 	edited := func(name string, edits []stmt) {
 		out["case "+name] = func(t *testing.T) *sql.DB { return snapshot(t, edits) }

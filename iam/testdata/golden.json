@@ -27994,6 +27994,32 @@
    "Details": "Role privesc12-PutRolePolicy-role could write an inline policy on a role, with no condition limiting it. This detaches privesc12-PutRolePolicy, the only policy that allows it. Another way to the same access may stay open, such as a role it can assume: check with a new snapshot after the fix.\n\nPolicy privesc12-PutRolePolicy stays attached to user privesc12-PutRolePolicy-user: they keep this access and may have their own finding."
   }
  },
+ "privesc12-PutRolePolicy: arn:aws:iam::000000000000:user/privesc12-PutRolePolicy-user CTL.IAM.ESCALATE.ASSUMEROLE.001": {
+  "Fix": {
+   "Principal": "arn:aws:iam::000000000000:user/privesc12-PutRolePolicy-user",
+   "Control": "CTL.IAM.ESCALATE.ASSUMEROLE.001",
+   "Problem": "This user can switch to another role",
+   "Why": "It can act as a role that trusts it, and use all of that role's access.",
+   "Before": [
+    {
+     "Text": "Check whether this user needs to act as privesc12-PutRolePolicy-role. Go if it doesn't. If it does, don't run this fix: review that role's own access instead.",
+     "Command": ""
+    }
+   ],
+   "Commands": [
+    "aws iam put-user-policy --user-name privesc12-PutRolePolicy-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/privesc12-PutRolePolicy-role\"}],\"Version\":\"2012-10-17\"}'"
+   ],
+   "Undo": [
+    "aws iam delete-user-policy --user-name privesc12-PutRolePolicy-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
+   ],
+   "Affects": null,
+   "Notes": [
+    "Made from a snapshot taken at 2026-12-26T02:28:48Z.",
+    "Take a new one if this user's access has changed since."
+   ],
+   "Details": "User privesc12-PutRolePolicy-user could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role privesc12-PutRolePolicy-role. Another way to the same access may stay open, such as a role it can assume: check with a new snapshot after the fix.\n\nIf arn:aws:iam::000000000000:user/privesc12-PutRolePolicy-user really needs to assume arn:aws:iam::000000000000:role/privesc12-PutRolePolicy-role, this fix is wrong for it: review that role's own access instead."
+  }
+ },
  "privesc12-PutRolePolicy: arn:aws:iam::000000000000:user/privesc12-PutRolePolicy-user CTL.IAM.ESCALATE.PUTROLEPOLICY.001": {
   "Fix": {
    "Principal": "arn:aws:iam::000000000000:user/privesc12-PutRolePolicy-user",
@@ -29734,6 +29760,32 @@
     "Take a new one if this role's access has changed since."
    ],
    "Details": "Role privesc9-AttachRolePolicy-role could attach any policy to a role, with no condition limiting which one. This detaches privesc9-AttachRolePolicy, the only policy that allows it. Another way to the same access may stay open, such as a role it can assume: check with a new snapshot after the fix.\n\nPolicy privesc9-AttachRolePolicy stays attached to user privesc9-AttachRolePolicy-user: they keep this access and may have their own finding."
+  }
+ },
+ "privesc9-AttachRolePolicy: arn:aws:iam::000000000000:user/privesc9-AttachRolePolicy-user CTL.IAM.ESCALATE.ASSUMEROLE.001": {
+  "Fix": {
+   "Principal": "arn:aws:iam::000000000000:user/privesc9-AttachRolePolicy-user",
+   "Control": "CTL.IAM.ESCALATE.ASSUMEROLE.001",
+   "Problem": "This user can switch to another role",
+   "Why": "It can act as a role that trusts it, and use all of that role's access.",
+   "Before": [
+    {
+     "Text": "Check whether this user needs to act as privesc9-AttachRolePolicy-role. Go if it doesn't. If it does, don't run this fix: review that role's own access instead.",
+     "Command": ""
+    }
+   ],
+   "Commands": [
+    "aws iam put-user-policy --user-name privesc9-AttachRolePolicy-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001 --policy-document '{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Deny\",\"Resource\":\"arn:aws:iam::000000000000:role/privesc9-AttachRolePolicy-role\"}],\"Version\":\"2012-10-17\"}'"
+   ],
+   "Undo": [
+    "aws iam delete-user-policy --user-name privesc9-AttachRolePolicy-user --policy-name remediation-CTL.IAM.ESCALATE.ASSUMEROLE.001"
+   ],
+   "Affects": null,
+   "Notes": [
+    "Made from a snapshot taken at 2026-12-26T02:28:19Z.",
+    "Take a new one if this user's access has changed since."
+   ],
+   "Details": "User privesc9-AttachRolePolicy-user could assume another role and use that role's access. This adds an inline policy that denies it sts:AssumeRole on role privesc9-AttachRolePolicy-role. Another way to the same access may stay open, such as a role it can assume: check with a new snapshot after the fix.\n\nIf arn:aws:iam::000000000000:user/privesc9-AttachRolePolicy-user really needs to assume arn:aws:iam::000000000000:role/privesc9-AttachRolePolicy-role, this fix is wrong for it: review that role's own access instead."
   }
  },
  "privesc9-AttachRolePolicy: arn:aws:iam::000000000000:user/privesc9-AttachRolePolicy-user CTL.IAM.ESCALATE.ATTACHROLEPOLICY.001": {

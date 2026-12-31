@@ -85,6 +85,19 @@ func open(t *testing.T, src string) *sql.DB {
 	return db
 }
 
+// lab opens one of the labs. In privesc9 and privesc12 the user may change a role
+// that only the administrator can assume, so here that role trusts the user instead.
+func lab(t *testing.T, name string) *sql.DB {
+	t.Helper()
+	db := open(t, filepath.Join("testdata", name+".db"))
+	if name == "privesc9-AttachRolePolicy" || name == "privesc12-PutRolePolicy" {
+		if err := one(db.Exec(`UPDATE iam_role SET assume_role_policy = replace(assume_role_policy, 'user/emulator', ?) WHERE name = ?`, "user/"+name+"-user", name+"-role")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return db
+}
+
 // findings runs transform and Stave on db: every finding, by "asset control".
 func findings(t *testing.T, db *sql.DB) map[string]stave.Finding {
 	t.Helper()
@@ -220,7 +233,7 @@ func labFix(t *testing.T, name string) Fix {
 	t.Helper()
 	for _, l := range labs {
 		if l.name == name {
-			return fixed(t, open(t, filepath.Join("testdata", l.name+".db")), account+l.principal, "CTL.IAM.ESCALATE."+l.control)
+			return fixed(t, lab(t, l.name), account+l.principal, "CTL.IAM.ESCALATE."+l.control)
 		}
 	}
 	t.Fatalf("no lab %s", name)
@@ -231,8 +244,7 @@ func TestLabs(t *testing.T) {
 	for _, l := range labs {
 		t.Run(l.name, func(t *testing.T) {
 			t.Parallel()
-			db := open(t, filepath.Join("testdata", l.name+".db"))
-			fixed(t, db, account+l.principal, "CTL.IAM.ESCALATE."+l.control)
+			fixed(t, lab(t, l.name), account+l.principal, "CTL.IAM.ESCALATE."+l.control)
 		})
 	}
 }
