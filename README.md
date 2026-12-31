@@ -35,11 +35,28 @@ blocks that action in every policy that grants it:
 - An inline policy that names the action: the policy is rewritten without it,
   or deleted if nothing is left.
 - A wildcard that matches the action, a `NotAction`, an AWS-managed policy or a
-  role's trust policy: a new inline policy on the principal that denies only
+  role's trust policy: a new inline policy on the principal that denies
   that action, on every resource. A trust policy is never edited.
 - `sts:AssumeRole`, however it is granted: always a deny, on only the roles the
   finding is about. No policy that allows it is edited, so the principal can
   still assume any other role it could before.
+
+**A deny protects itself.** A principal with `iam:*` could delete the new policy and
+go on. So the same policy also denies the only two actions that can remove it, on the
+principal's own ARN: `iam:DeleteUserPolicy` and `iam:PutUserPolicy` for a user,
+`iam:DeleteRolePolicy` and `iam:PutRolePolicy` for a role. Every deny has this, whatever
+the principal is allowed to do.
+
+- The principal can't change any of its own inline policies any more, and can't run Undo.
+  Someone else has to: `Details` says so.
+- It doesn't stop another user or role that can change the principal, also one that the
+  principal makes or takes over itself. That way in has its own finding, if the snapshot
+  shows it.
+- A deny from an older version of this library doesn't protect itself. If the principal
+  can remove it, the finding is open again, and the new fix adds a second policy.
+- All inline policies together may have 2,048 characters on a user and 10,240 on a role.
+  One deny takes about 200 to 350, so a user has room for only about 8. AWS refuses one
+  that doesn't fit: the finding then stays open. The library doesn't check this.
 
 ## How it is built
 
