@@ -201,6 +201,21 @@ SELECT e.n + 1, 1, 'new version', '', json_array(e.policy, e.after), json_array(
        json_array(e.policy), json_array(json(e.actions), e.name)
 FROM saved_edited e JOIN version v ON v.policy = e.policy AND v.is_default;
 
+-- Whether AWS takes the new deny: its characters, those of the inline policies that the principal has, and the most for all
+-- of them together, without white space (https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html).
+-- What an edit saves isn't counted.
+CREATE TEMP VIEW room AS
+SELECT p.kind, length(s.command ->> 2) AS needs, f.inline_chars AS has, f.earlier_chars AS earlier, iif(p.kind = 'user', 2048, 10240) AS most
+FROM step s, principal p, finding f WHERE s.step = 'deny';
+
+-- The policies to remove or narrow if it doesn't. A role's trust policy is one only if it lets the principal in by itself:
+-- no other grant reaches that role.
+CREATE TEMP VIEW to_narrow AS
+SELECT policy, min(n) AS n FROM chosen c
+WHERE NOT trust OR EXISTS (SELECT 1 FROM json_each(c.targets) t
+                           WHERE t.value NOT IN (SELECT r.value FROM chosen o, json_each(o.targets) r WHERE NOT o.trust))
+GROUP BY policy;
+
 ------------------------------------------------------ who else is affected
 
 -- Everyone who has an edited managed policy, and the group they have it through (NULL: directly).
@@ -244,6 +259,9 @@ GROUP BY m.arn;
 INSERT INTO remark
 SELECT -1, 0, 'before', 'pass role', json_array(arn), json_array(kind)
 FROM principal WHERE EXISTS (SELECT 1 FROM blocked WHERE lower(action) = 'iam:passrole')
+UNION ALL
+SELECT 0, 0, 'before', 'earlier fixes', json_array(kind, kind), json_array(kind)
+FROM room WHERE has + needs <= most AND has + earlier + needs > most
 UNION ALL
 SELECT 0, min(c.n), 'before', 'assume role', json_array(p.arn, json(c.targets)), json_array(p.kind, json(c.targets))
 FROM principal p, chosen c WHERE c.trust AND c.targets IS NOT NULL GROUP BY c.targets
@@ -292,4 +310,8 @@ SELECT name, args FROM (
   FROM saved_edited e, finding f WHERE e.owner IS NULL AND e.after IS NULL AND e.policy NOT IN (SELECT policy FROM detach)
   UNION ALL
   SELECT 6, 0, 'no command', '[]' WHERE NOT EXISTS (SELECT 1 FROM step)
+  UNION ALL
+  SELECT 7, 0, 'no room', json_array(kind, has, needs, most, (SELECT group_concat(action, ' and ' ORDER BY n) FROM blocked),
+                                     (SELECT group_concat('policy ' || policy, ', ' ORDER BY n) FROM to_narrow))
+  FROM room WHERE has + needs > most
 ) ORDER BY stage, n LIMIT 1;

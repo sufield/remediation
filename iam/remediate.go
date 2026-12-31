@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"unicode"
 
 	"github.com/sufield/stave/pkg/stave"
 	tiam "github.com/sufield/transform/iam"
@@ -94,12 +95,52 @@ func remediate(ctx context.Context, db *sql.DB, findings []stave.Finding, captur
 	}
 	defer conn.Close()
 	fixes := make([]Fix, len(findings))
+	denies := map[string]map[string]int{} // principal -> control -> characters of its new Deny
 	for i, f := range findings {
-		if fixes[i], err = answer(ctx, conn, string(f.AssetID), string(f.ControlID), capturedAt, grants, string(pathsJSON), document); err != nil {
+		principal, control := string(f.AssetID), string(f.ControlID)
+		if denies[principal] == nil {
+			denies[principal] = map[string]int{}
+		}
+		earlier := 0
+		for c, n := range denies[principal] {
+			if c != control { // the same finding again has the same policy
+				earlier += n
+			}
+		}
+		if fixes[i], denies[principal][control], err = answer(ctx, conn, principal, control, capturedAt, earlier, grants, string(pathsJSON), document); err != nil {
 			return nil, fmt.Errorf("finding %s %s: %w", f.AssetID, f.ControlID, err)
 		}
 	}
 	return fixes, nil
+}
+
+// inlineChars counts the characters of all inline policies of a user or role as
+// AWS does for its limit: without white space.
+func inlineChars(ctx context.Context, conn *sql.Conn, principal string, document func(string) (json.RawMessage, bool)) (int, error) {
+	rows, err := conn.QueryContext(ctx, `SELECT l.value ->> 'PolicyName' FROM (SELECT arn, inline_policies FROM iam_user UNION ALL SELECT arn, inline_policies FROM iam_role) i,
+		json_each(i.inline_policies) l WHERE i.arn = ?`, principal)
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	n := 0
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return 0, err
+		}
+		policy := "inline:" + principal + ":" + name
+		doc, ok := document(policy)
+		if !ok {
+			return 0, fmt.Errorf("transform has no policy %s", policy)
+		}
+		for _, r := range string(doc) {
+			if !unicode.IsSpace(r) {
+				n++
+			}
+		}
+	}
+	return n, rows.Err()
 }
 
 // unfit says why a grant doesn't fit the snapshot, as a reason in catalog.sql
@@ -127,8 +168,10 @@ func unfit(g tiam.Grant, doc json.RawMessage, found bool) ([]string, error) {
 	return nil, nil
 }
 
-// answer runs the steps for one finding: get the evidence, choose, write.
-func answer(ctx context.Context, conn *sql.Conn, principal, control, capturedAt string, grants []tiam.ControlGrant, paths string, document func(string) (json.RawMessage, bool)) (Fix, error) {
+// answer runs the steps for one finding: get the evidence, choose, write. earlier
+// is the characters of the Denies that earlier findings of the principal got. It
+// also returns those of this Deny, 0 if there is none.
+func answer(ctx context.Context, conn *sql.Conn, principal, control, capturedAt string, earlier int, grants []tiam.ControlGrant, paths string, document func(string) (json.RawMessage, bool)) (Fix, int, error) {
 	type proof struct { // a grant as choose.sql reads it
 		tiam.Grant
 		Position int    `json:"position"`
@@ -145,7 +188,7 @@ func answer(ctx context.Context, conn *sql.Conn, principal, control, capturedAt 
 		evidence = append(evidence, proof{g.Grant, g.StatementIndex, g.Match, string(doc)})
 		reason, err := unfit(g.Grant, doc, found)
 		if err != nil {
-			return Fix{}, err
+			return Fix{}, 0, err
 		}
 		if reason != nil { // nothing to choose from
 			args, _ := json.Marshal(reason[1:]) // strings always marshal
@@ -155,19 +198,23 @@ func answer(ctx context.Context, conn *sql.Conn, principal, control, capturedAt 
 	}
 	evidenceJSON, err := json.Marshal(evidence)
 	if err != nil {
-		return Fix{}, err
+		return Fix{}, 0, err
 	}
 
+	inline, err := inlineChars(ctx, conn, principal, document)
+	if err != nil {
+		return Fix{}, 0, err
+	}
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
-		return Fix{}, err
+		return Fix{}, 0, err
 	}
 	defer tx.Rollback() // always: this is what removes the TEMP tables and views
 	for _, step := range []struct {
 		name, sql string
 		args      []any
 	}{
-		{"finding", `CREATE TEMP TABLE finding AS SELECT ? AS principal, ? AS control, ? AS captured_at`, []any{principal, control, capturedAt}},
+		{"finding", `CREATE TEMP TABLE finding AS SELECT ? AS principal, ? AS control, ? AS captured_at, ? AS inline_chars, ? AS earlier_chars`, []any{principal, control, capturedAt, inline, earlier}},
 		{"evidence", `CREATE TEMP TABLE evidence AS SELECT key AS n, value AS body FROM json_each(?)`, []any{string(evidenceJSON)}},
 		{"path", `CREATE TEMP TABLE path AS SELECT key AS n, value AS body FROM json_each(?)`, []any{paths}},
 		{"plan.sql", planSQL, nil},
@@ -176,12 +223,16 @@ func answer(ctx context.Context, conn *sql.Conn, principal, control, capturedAt 
 		{"write.sql", writeSQL, nil},
 	} {
 		if _, err := tx.ExecContext(ctx, step.sql, step.args...); err != nil {
-			return Fix{}, fmt.Errorf("%s: %w", step.name, err)
+			return Fix{}, 0, fmt.Errorf("%s: %w", step.name, err)
 		}
+	}
+	var size int
+	if err := tx.QueryRowContext(ctx, `SELECT coalesce(max(length(command ->> 2)), 0) FROM step WHERE step = 'deny' AND NOT EXISTS (SELECT 1 FROM no_fix)`).Scan(&size); err != nil {
+		return Fix{}, 0, err
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT kind, text, command FROM answer`)
 	if err != nil {
-		return Fix{}, err
+		return Fix{}, 0, err
 	}
 	defer rows.Close()
 	fix := Fix{Principal: principal, Control: control}
@@ -190,11 +241,11 @@ func answer(ctx context.Context, conn *sql.Conn, principal, control, capturedAt 
 	for rows.Next() {
 		var kind, text, command string
 		if err := rows.Scan(&kind, &text, &command); err != nil {
-			return Fix{}, err
+			return Fix{}, 0, err
 		}
 		switch {
 		case kind == "error":
-			return Fix{}, errors.New(text)
+			return Fix{}, 0, errors.New(text)
 		case kind == "before":
 			fix.Before = append(fix.Before, Step{Text: text, Command: command})
 		case one[kind] != nil:
@@ -203,5 +254,5 @@ func answer(ctx context.Context, conn *sql.Conn, principal, control, capturedAt 
 			*many[kind] = append(*many[kind], text)
 		}
 	}
-	return fix, rows.Err()
+	return fix, size, rows.Err()
 }

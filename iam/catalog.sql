@@ -206,7 +206,7 @@ INSERT INTO message VALUES
   ('could, no text', 'gain more access'),
   ('only policy', '%s, the only policy that allows it'),
   ('deny on roles', '%s on %s'),
-  ('undo by another', 'This %s can''t run Undo: the new policy stops it.'),
+  ('run by another', 'Someone other than this %s should run this fix and its Undo: the new policy stops this %s from changing its own inline policies.'),
   ('pass role', 'If %s really needs to pass a role, limit the Resource of its iam:PassRole to that role instead of blocking iam:PassRole.'),
   ('assume role', 'If %s really needs to assume %s, this fix is wrong for it: review that role''s own access instead.'),
   ('five versions', '%s already has 5 versions: the first command deletes version %s, which cannot be undone.'),
@@ -228,7 +228,9 @@ INSERT INTO message VALUES
   ('not granted', 'statement %s of %s does not grant %s'),
   ('no default', 'policy %s has no default version in the snapshot, so Undo could not restore it'),
   ('not attached', 'policy %s is not attached to %s or its groups'),
-  ('no command', 'this snapshot names no policy that this library can change');
+  ('no command', 'this snapshot names no policy that this library can change'),
+  ('earlier fixes', 'Once the earlier fixes for this %s have been run, AWS may refuse this command: all the new policies may not fit in the %s''s inline policies. Removing or narrowing the policy that allows the action is better.'),
+  ('no room', 'the inline policies of this %s have %,d characters, and the Deny needs %,d more: AWS allows %,d in all, not counting white space, and would refuse the command. Instead, remove or narrow what allows %s: %s');
 
 -- The short text, for every other field. A warning or a reason has the same
 -- name here as in message. 'not an ARN' has none: it is an error, not a NoFix.
@@ -258,4 +260,6 @@ INSERT INTO short VALUES
   ('not granted', 'Take a new snapshot: the policy doesn''t allow this action'),
   ('no default', 'Take a new snapshot: a policy has no default version in it'),
   ('not attached', 'Take a new snapshot: the policy is not attached here'),
-  ('no command', 'Fix this one by hand: there is no ready fix for it');
+  ('no command', 'Fix this one by hand: there is no ready fix for it'),
+  ('earlier fixes', 'Check whether you have run the earlier fixes for this %s. Go if you haven''t. If you have, AWS may refuse this command: removing or narrowing the policy that allows the action is better.'),
+  ('no room', 'Fix this one by hand: the Deny doesn''t fit in this %s''s inline policies');

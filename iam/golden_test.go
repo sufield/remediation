@@ -86,11 +86,12 @@ func withFinding(ctx context.Context, db *sql.DB, f stave.Finding, grants []tiam
 	return fixes[0], nil
 }
 
-// stored is Document for a snapshot transform may refuse: its managed and
-// trust policies, read now because the snapshot may allow one connection only.
+// stored is Document for a snapshot transform may refuse: its managed,
+// trust and inline policies, read now because the snapshot may allow one connection only.
 func stored(db *sql.DB) func(string) (json.RawMessage, bool) {
 	docs := map[string]json.RawMessage{}
-	rows, err := db.Query(`SELECT arn, policy FROM iam_policy WHERE policy IS NOT NULL UNION ALL SELECT 'trust:' || arn, assume_role_policy FROM iam_role`)
+	rows, err := db.Query(`SELECT arn, policy FROM iam_policy WHERE policy IS NOT NULL UNION ALL SELECT 'trust:' || arn, assume_role_policy FROM iam_role
+		UNION ALL SELECT 'inline:' || i.arn || ':' || (l.value ->> 'PolicyName'), l.value -> 'PolicyDocument' FROM (SELECT arn, inline_policies FROM iam_user UNION ALL SELECT arn, inline_policies FROM iam_role) i, json_each(i.inline_policies) l`)
 	if err != nil {
 		panic(err)
 	}
@@ -362,6 +363,22 @@ func oneOfEach(t *testing.T, all map[string]outcome) map[string]bool {
 	return picked
 }
 
+// alone is the answer without the check about earlier fixes. That one depends on
+// which findings came before, and on the length of the ARNs: see limit_test.go.
+func alone(a outcome) outcome {
+	if a.Fix == nil {
+		return a
+	}
+	fix := *a.Fix
+	fix.Before = slices.DeleteFunc(slices.Clone(fix.Before), func(s Step) bool { return strings.Contains(s.Text, "earlier fixes") })
+	if len(fix.Before) == 0 {
+		fix.Before = nil
+	}
+	fix.Details = strings.Join(slices.DeleteFunc(strings.Split(fix.Details, "\n\n"), func(p string) bool { return strings.HasPrefix(p, "Once the earlier fixes ") }), "\n\n")
+	a.Fix = &fix
+	return a
+}
+
 // awsOwned is the golden entry whose policy belongs to AWS.
 const awsOwned = "case AWS-managed: " + user + " " + control
 
@@ -387,8 +404,8 @@ func TestEveryPartition(t *testing.T) {
 			t.Parallel()
 			got, same := outcomes(t, partition, picked), 0
 			for name, a := range got {
-				j, _ := json.Marshal(a)
-				w, _ := json.Marshal(want[strings.ReplaceAll(name, partition, "arn:aws:")])
+				j, _ := json.Marshal(alone(a))
+				w, _ := json.Marshal(alone(want[strings.ReplaceAll(name, partition, "arn:aws:")]))
 				if bytes.Contains(j, []byte("arn:aws:")) || !bytes.Equal(bytes.ReplaceAll(j, []byte(partition), []byte("arn:aws:")), w) {
 					t.Errorf("%s\n got %s\nwant, but for the partition, %s", name, j, w)
 				} else {

@@ -60,11 +60,11 @@ FROM (SELECT r.n, r.sub, r.use, coalesce(c.line, '') AS command, m.text, s.text 
 -- The final rows, in order: why there is no fix ('error': the finding itself
 -- is wrong), or the fix. command is the command of a check, if it has one.
 CREATE TEMP VIEW answer AS
-WITH reason AS MATERIALIZED (SELECT r.name, printf(m.text, r.args ->> 0, r.args ->> 1, r.args ->> 2) AS text FROM no_fix r JOIN message m USING (name)),
+WITH reason AS MATERIALIZED (SELECT r.name, printf(m.text, r.args ->> 0, r.args ->> 1, r.args ->> 2, r.args ->> 3, r.args ->> 4, r.args ->> 5) AS text, r.args ->> 0 AS first FROM no_fix r JOIN message m USING (name)),
   known AS MATERIALIZED (SELECT * FROM remark_text)
 SELECT kind, text, command FROM (
   SELECT 1 AS part, 0 AS n, 0 AS sub, 'error' AS kind, text, '' AS command FROM reason WHERE name = 'not an ARN'
-  UNION ALL SELECT 1, 0, 0, 'no fix', s.text, '' FROM reason r JOIN short s USING (name)
+  UNION ALL SELECT 1, 0, 0, 'no fix', printf(s.text, r.first), '' FROM reason r JOIN short s USING (name)
   UNION ALL SELECT 2, 0, 0, 'details', text, '' FROM reason
   UNION ALL
   SELECT * FROM (
@@ -83,8 +83,8 @@ SELECT kind, text, command FROM (
     FROM short s, finding f, subject p WHERE s.name IN ('captured', 'changed since')
     UNION ALL
     SELECT 10, 0, 0, 'details', summary.text
-             || coalesce((SELECT char(10, 10) || printf(m.text, p.kind) FROM message m, subject p
-                          WHERE m.name = 'undo by another' AND EXISTS (SELECT 1 FROM step WHERE step = 'deny')), '')
+             || coalesce((SELECT char(10, 10) || printf(m.text, p.kind, p.kind) FROM message m, subject p
+                          WHERE m.name = 'run by another' AND EXISTS (SELECT 1 FROM step WHERE step = 'deny')), '')
              || coalesce(char(10, 10) || (SELECT group_concat(text, char(10, 10) ORDER BY n, sub) FROM known), ''), '' FROM summary)
   WHERE NOT EXISTS (SELECT 1 FROM reason))
 ORDER BY part, n, sub;

@@ -130,7 +130,7 @@ func TestEveryReasonHasShortText(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows, err := db.Query(`SELECT m.name, coalesce(s.text, '') FROM message m LEFT JOIN short s ON s.name = m.name
-		WHERE m.name NOT IN ('summary', 'could, no text', 'only policy', 'deny on roles', 'undo by another', 'not an ARN')`)
+		WHERE m.name NOT IN ('summary', 'could, no text', 'only policy', 'deny on roles', 'run by another', 'not an ARN')`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,8 +141,10 @@ func TestEveryReasonHasShortText(t *testing.T) {
 			t.Fatal(err)
 		}
 		limit := 60
-		if slices.Contains([]string{"pass role", "assume role", "five versions", "stale version", "stale inline", "stays attached", "affects one", "affects many"}, name) {
+		if slices.Contains([]string{"pass role", "assume role", "five versions", "stale version", "stale inline", "stays attached", "affects one", "affects many", "earlier fixes"}, name) {
 			limit = 0
+		} else if name == "no room" {
+			limit = 74 // it says what doesn't fit where
 		}
 		short(t, name, strings.ReplaceAll(text, "%s", "x"), limit)
 	}

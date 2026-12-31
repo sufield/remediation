@@ -47,16 +47,25 @@ principal's own ARN: `iam:DeleteUserPolicy` and `iam:PutUserPolicy` for a user,
 `iam:DeleteRolePolicy` and `iam:PutRolePolicy` for a role. Every deny has this, whatever
 the principal is allowed to do.
 
-- The principal can't change any of its own inline policies any more, and can't run Undo.
-  Someone else has to: `Details` says so.
+- The principal can't change any of its own inline policies any more. So someone else
+  should run the fix and its Undo: `Details` says so.
 - It doesn't stop another user or role that can change the principal, also one that the
   principal makes or takes over itself. That way in has its own finding, if the snapshot
   shows it.
 - A deny from an older version of this library doesn't protect itself. If the principal
   can remove it, the finding is open again, and the new fix adds a second policy.
-- All inline policies together may have 2,048 characters on a user and 10,240 on a role.
-  One deny takes about 200 to 350, so a user has room for only about 8. AWS refuses one
-  that doesn't fit: the finding then stays open. The library doesn't check this.
+
+**A deny has to fit.** [AWS allows](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)
+2,048 characters for all inline policies of a user together, and 10,240 for a role, not
+counting white space. A deny takes about 200 to 350, more if it names many roles, so a
+user has room for about 8.
+
+- One that doesn't fit beside the inline policies in the snapshot gets a `NoFix`.
+  `Details` has the numbers, and names the policies to remove or narrow instead.
+- One that fits alone, but not with the denies of the principal's earlier fixes in the
+  same call, keeps its command. `Before` says that AWS may refuse it once those have been
+  run, and that removing or narrowing the policy that allows the action is better.
+- Only the snapshot and new denies count, not what an edit in a fix saves.
 
 ## How it is built
 

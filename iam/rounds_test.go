@@ -374,7 +374,7 @@ func TestOneRound(t *testing.T) {
 
 // Who may do almost anything has a finding for almost every control. Each has its
 // own Deny, and all of them together leave none open. A user has no room for all:
-// AWS refuses the rest, and only the findings of those stay open.
+// AWS refuses the rest, Before warned of each, and only those findings stay open.
 func TestEveryFindingInOneRound(t *testing.T) {
 	for _, kind := range []string{"user", "role"} {
 		for _, power := range powers {
@@ -394,7 +394,9 @@ func TestEveryFindingInOneRound(t *testing.T) {
 						t.Fatalf("%s: want one Deny: %q", fix.Control, fix.Commands)
 					}
 					if err := apply(db, fix.Commands[0]); err != nil && kind == "user" && strings.HasPrefix(err.Error(), "LimitExceeded: ") {
-						refused = append(refused, fix.Control)
+						if refused = append(refused, fix.Control); !warned(fix) {
+							t.Errorf("%s: AWS refuses it, and Before doesn't say so: %q", fix.Control, fix.Before)
+						}
 					} else if err != nil {
 						t.Fatalf("%s\n  %v", fix.Commands[0], err)
 					}

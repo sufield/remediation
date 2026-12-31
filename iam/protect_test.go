@@ -55,12 +55,12 @@ func TestDenyProtectsItself(t *testing.T) {
 			if c.principal == labRole {
 				kind = "role"
 			}
-			if !strings.Contains(fix.Details, stopsIt+".") || !strings.Contains(fix.Details, "\n\nThis "+kind+" can't run Undo: the new policy stops it.") {
-				t.Errorf("Details doesn't say that it stops the principal, also from Undo: %s", fix.Details)
+			if !strings.Contains(fix.Details, stopsIt+".") || !strings.Contains(fix.Details, "\n\nSomeone other than this "+kind+" should run this fix and its Undo: the new policy stops this "+kind+" from changing its own inline policies.") {
+				t.Errorf("Details doesn't say that it stops the principal, and that someone else should run the fix: %s", fix.Details)
 			}
 		})
 	}
-	if fix := remedy(t, snapshot(t), finding(user, control)); strings.Contains(fix.Details, "removing that policy") || strings.Contains(fix.Details, "can't run Undo") {
+	if fix := remedy(t, snapshot(t), finding(user, control)); strings.Contains(fix.Details, "removing that policy") || strings.Contains(fix.Details, "Someone other") {
 		t.Errorf("no new policy, but Details has its text: %s", fix.Details)
 	}
 }
